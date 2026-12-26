@@ -1,0 +1,75 @@
+{
+  "name": "dsh-ssh",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness SSH: a plugin-level host manager for the local OpenSSH configuration with a built-in terminal, persistent SSH connections, safe Host add/remove editing, close-all per host, connectivity tests, notes and tags, and the ssh_manage tool.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./connections": "./lib/connections.js",
+    "./core": "./lib/ssh-core.js",
+    "./config": "./lib/ssh-config.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "dsh-ssh": "./bin/dsh-ssh.js"
+  },
+  "files": [
+    "lib/",
+    "src/",
+    "scripts/",
+    "bin/",
+    "locale/",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "icon": "./icon.svg",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis",
+    "ssh",
+    "openssh",
+    "terminal",
+    "remote"
+  ],
+  "author": "shaowenchen",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.4"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-theme"
+      ]
+    }
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "test": "node --test --test-force-exit test/*.test.mjs"
+  }
+}

@@ -1,0 +1,7 @@
+# Bundle patch layer for dsh-ssh: one host row registering the authenticated
+# `/api/dsh.ssh` route, the `ssh_manage` tool and the `dsh_ssh_plugin` storage
+# domain. The `dsh.client` declaration in package.json loads the SSH host
+# browser panel from ./lib/client.js.
+- insert:
+    - id: dsh-ssh
+      name: dsh-ssh

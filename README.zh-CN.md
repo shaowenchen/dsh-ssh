@@ -1,0 +1,144 @@
+# dsh-ssh
+
+[English](./README.md) | 简体中文
+
+在 DeepSeek Harness 左侧边栏打开 **SSH**，进入统一的 SSH 管理面板：浏览本机 OpenSSH 配置里的主机、搜索主机，并在面板内置终端里打开交互式登录。连接由插件统一持有，不隶属于任何对话会话；切换会话或离开面板都不会断开。同样的操作也通过 `ssh_manage` 工具提供给模型。
+
+## 效果
+
+### 插件
+
+在侧边栏里管理 SSH 连接。
+
+面板按最近使用顺序列出 OpenSSH 配置中的主机，并在内置终端中建立连接。连接由插件持有：切换会话或刷新页面后仍然保持。
+
+![SSH 主机面板](docs/images/dsh-ssh-plugin.png)
+
+## 安装
+
+本仓库是一个本地 DeepSeek Harness 插件包。可以通过插件管理页面安装，或使用命令行：
+
+```sh
+dsh plugin --profile web add file:/home/shaowenchen/Code/dsh-ssh
+```
+
+也可以在 Web UI 中打开 **插件 → 添加插件**，选择本目录。安装后需要重启 `dsh web`（当前 profile 使用 `patchReload: startup`）。
+
+要求：dsh `^0.3.0-rc.4`、Node `>=22`，以及本机 `ssh` 客户端。内置终端由 `@xterm/xterm` 打包进插件；连接使用 Web profile 的 subprocess PTY 服务。
+
+## 功能
+
+- **读取真正的 OpenSSH 配置。** 解析 `~/.ssh/config` 及递归 `Include` 文件，支持通配符、引号、`Host` 模式和否定模式。选项遵循 OpenSSH 优先级：单个标量选项以第一次出现的值为准，`IdentityFile` 这类多值选项按顺序累加。`Match` 块不执行求值，会统计并在面板顶部提示。只包含通配符的别名（如 `Host db*.internal`）不会被当成可连接主机列出。
+- **主机浏览器。** 支持按别名、主机名、用户、端口、跳板机、标签和备注搜索；不提供筛选条，列表直接按最近使用时间排序，未使用过的主机排在后面并按别名排序。列表展示生效的主机名/用户/端口、跳板机标记、标签、备注和最近连接时间。
+- **插件级持久连接。** 点击 **连接** 会直接在本机 PTY 中启动 `ssh`，并进入该主机的视图，里面带有 xterm 终端。连接不绑定任何对话会话：离开 SSH 面板、切换对话会话、刷新页面或切换主面板时，连接继续运行，输出缓存在 Host 端供重放。插件首页是主机列表，不显示连接标签；进入某台主机后，上方标签只展示这台主机的连接，末尾的 **+** 会直接为当前主机再开一个连接（不需要重新选择主机）。标签上的 **X** 关闭该连接；右键标签可关闭当前、关闭左侧全部、关闭右侧全部、关闭其他连接和关闭当前主机的全部连接。**返回列表** 回到主机列表。终端头部的 **关闭当前连接** / **重新连接** 只管理当前连接，并显示远端退出码。默认最多同时保留 12 个连接，使用正常的 OpenSSH 配置、密钥、`ssh-agent` 和跳板机；需要密码的主机仍会在终端里正常提示。
+- **通过 Agent/CLI 做非交互登录测试。** `ssh_manage test`、HTTP API 和 CLI 执行 `ssh -o BatchMode=yes -o NumberOfPasswordPrompts=0 -o ConnectTimeout=… -- <destination> "echo DSH_SSH_OK"`，返回密钥/agent 认证是否成功，以及耗时、退出码和 stderr。不会提示输入密码，也不会询问是否信任主机密钥。
+- **对代码更友好的复制粘贴。** 有选中内容时 `Ctrl/Cmd+C` 直接复制（没有选中时 Ctrl+C 仍是中断），`Ctrl/Cmd+Shift+C`、`Ctrl+Insert` 复制，`Ctrl/Cmd+Shift+V`、`Shift+Insert` 粘贴。粘贴文本会先统一换行符，再走 xterm 的 bracketed paste 处理；大段粘贴按顺序排队发送，避免 bracketed paste 标记和多字节字符被拆散乱序。远程程序未启用 bracketed paste 时终端会给出提示（Vim 可先执行 `:set paste`）。
+- **置顶 TOTP 快捷复制。** 面板顶部有 **+TOTP**，支持直接填写 Base32 密钥或粘贴 `otpauth://totp/...` 链接。添加后项目显示在顶部置顶栏中，带名称、**复制** 按钮和移除按钮；界面不会显示验证码数字，点击 **复制** 时从 Host 获取当前验证码并写入剪贴板。密钥保存在 Host 端插件状态中，验证码也在 Host 端生成。
+- **通过 Agent/CLI 执行远程命令。** `ssh_manage exec`、HTTP API 和 CLI 可以对单台主机执行一条非交互命令，支持超时和输出上限；输出受 `maxOutputBytes` 限制，Agent 执行时可随请求信号取消。
+- **标签、备注和最近连接。** 通过 `dsh_ssh_plugin` 存储域按主机保存，重启后仍保留；标签和备注会显示在主机行上。存储服务不可用时回退到内存，并在页脚提示。
+- **直接在 SSH 配置里添加与移除主机。** **添加主机** 会把一个新的 `Host` 块（`HostName`、`Port`、`User`）写入本机 OpenSSH 用户配置（`~/.ssh/config` 或配置的 `configFile`），插入到第一个已有 `Host`/`Match` 块之前，使其显式配置优先，并为每个被修改的文件保留 `.dsh-ssh.bak` 备份。**移除** 会从所有声明该别名的配置文件中删除它：共享的 `Host web backup` 行会保留其他模式和选项，只有单个主机的块则整块移除，同时关闭该主机的全部连接，并删除它的插件元数据（备注、标签、计数）。支持 `Include` 文件；如果某个 Host 块自身包含 `Include` 指令，会自动拒绝修改。若更早的全局选项会覆盖新主机，添加会回滚并给出说明。
+- **复制和编辑主机。** **复制** 会打开可编辑的对话框，别名预填 `<alias>-copy`（若已存在则 `<alias>-copy2`，依次类推），并带入源主机的 HostName/Port/User；保存时会把源 Host 块的其他配置项（`ProxyJump`、`IdentityFile`、`ProxyCommand`、`ForwardAgent` 等）复制到新的 Host 块，并复制备注/标签元数据。**编辑** 会对已有主机打开同一个对话框，要求名称/别名非空，原地更新 Host 行及 HostName/Port/User，并保留其他选项。共享的 `Host` 行、多处声明以及包含 `Include` 的配置块会拒绝自动编辑，需手动修改。改名会关闭该主机已有的连接。
+- **外部关闭即关闭该主机的全部连接。** 主机有连接时，主按钮从 **连接** 变成 **打开**（打开已有标签），并多出一个 **关闭连接**；**关闭连接** 确认后关闭并移除该主机的所有连接标签，不影响其他主机。只想关一个连接或关闭一侧/其他标签时，使用标签上的 **X** 或右键菜单。
+- **配置提示。** 缺失的 Include、Include 循环、无效端口、被跳过的 `Match` 块和不可用别名会在面板顶部显示，也会通过模型工具返回。
+- **模型工具 `ssh_manage`。** 动作：`list`、`get`、`test`、`exec`、`connect`。`connect` 打开一个插件级连接（返回连接 id），连接会出现在 SSH 面板里，不依赖也不改变任何对话会话；`test`/`exec` 使用 BatchMode，不会卡在密码提示上。
+- **命令行。** `dsh-ssh list`、`test`、`exec`、`connect` 复用同一套解析和运行逻辑。
+
+## 使用
+
+1. 在左侧边栏打开 **SSH**。插件首页是主机列表，不显示连接标签。
+2. 搜索从 `~/.ssh/config` 读取到的主机；最近使用过的主机排在最前面。
+3. 点击 **连接**（已有连接的主机显示 **打开**）进入该主机视图；顶部标签就是当前主机的连接，**+** 直接为同一台主机再开一个连接。
+4. 使用主机行上的 **关闭连接** 关闭该主机的全部连接；关闭单个标签用 **X**，右键标签可按左侧/右侧/其他/全部关闭。
+5. 使用 **添加主机**、**复制** 和 **编辑** 创建或修改本机 SSH 配置里的 Host 块，使用 **移除** 从配置中删除主机并关闭其连接。
+6. 使用 **返回列表** 回到主机列表，也可以自由切换其他页面；连接会一直保留，直到主动关闭或 Host 进程重启。
+
+面板会在挂载、窗口获得焦点、写操作之后以及可见时每 5 秒刷新一次，所以修改 `~/.ssh/config` 或在别处新建的连接都会自动出现，无需重启 DSH。**刷新** 会立即重新读取文件。
+
+### 配置
+
+当前版本没有由 schema 驱动的设置页；可以在 `cordis.patch.yml` 的插件行里写这些可选字段：
+
+```yaml
+- id: dsh-ssh
+  name: dsh-ssh
+  config:
+    configFile: ~/.ssh/config
+    connectTimeoutSec: 8
+    execTimeoutSec: 30
+    maxOutputBytes: 65536
+    terminalBufferBytes: 524288
+    maxConnections: 12
+    sshBinary: ssh
+```
+
+| 字段 | 默认值 | 含义 |
+|---|---|---|
+| `configFile` | `~/.ssh/config` | OpenSSH 用户配置文件；`DSH_SSH_CONFIG` 环境变量优先级更高。 |
+| `connectTimeoutSec` | `8` | 连通性测试超时，同时作为 SSH `ConnectTimeout`。 |
+| `execTimeoutSec` | `30` | 非交互远程命令的默认超时。 |
+| `maxOutputBytes` | `65536` | stdout、stderr 各自的保留上限。 |
+| `terminalBufferBytes` | `524288` | 每个连接在 Host 内存中保留的输出重放缓冲。 |
+| `maxConnections` | `12` | 插件级连接的最大保留数量（运行中或已退出，直到关闭）。 |
+| `sshBinary` | `ssh` | 本机 SSH 可执行文件。 |
+
+## HTTP API
+
+需要认证的接口地址为 `/api/dsh.ssh`。
+
+- `GET /api/dsh.ssh` 返回 `{ ok, hosts, warnings, files, configFile, config, storage, generatedAt, connections }`。
+- `GET /api/dsh.ssh?stream=<connectionId>` 返回长连接 `application/x-ndjson` 流：首帧是带重放缓冲的 `snapshot`，之后是 `output`、`exit`、`closed` 或 `overflow` 帧。
+- `GET /api/dsh.ssh?totp=1` 返回当前 TOTP 项目的验证码和周期信息（不会返回密钥）。
+- `POST /api/dsh.ssh`，通过 `op` 指定操作：
+  - `setPref` `{ key, tags?, note? }`
+  - `addTotp` `{ label?, secret }` —— 添加置顶 TOTP，`secret` 支持 Base32 或 `otpauth://totp/...`
+  - `removeTotp` `{ id }` —— 移除一个 TOTP 项目
+  - `addHost` `{ name?, hostname, user?, port? }` —— 向本机 SSH 配置写入 Host 块
+  - `cloneHost` `{ key, name?, hostname, user?, port? }` —— 复制一个 Host 块生成新 Host 块
+  - `updateHost` `{ key, name?, hostname, user?, port? }` —— 原地更新已有 Host 块
+  - `removeHost` `{ key }` —— 从本机 SSH 配置移除主机并关闭其连接
+  - `test` `{ key }`
+  - `exec` `{ key, command, timeoutSec? }`
+  - `open` `{ key, cols?, rows? }` —— 启动插件级连接并返回 `{ connection, snapshot }`
+  - `connection.write` `{ id, data }`
+  - `connection.resize` `{ id, cols, rows }`
+  - `connection.close` `{ id }`
+  - `connection.closeHost` `{ key }` —— 关闭某台主机的全部连接
+  - `connection.closeMany` `{ ids }` —— 关闭任意一组连接（标签右键菜单使用）
+  - `refresh`
+
+修改持久化状态的操作会在返回操作结果的同时返回最新的 `snapshot`。
+
+## 命令行
+
+```sh
+dsh-ssh list [--query TEXT] [--json] [--config FILE]
+dsh-ssh test <alias> [--timeout SEC] [--json]
+dsh-ssh exec <alias> [--timeout SEC] -- <remote command>
+dsh-ssh connect <alias> [--run]
+```
+
+CLI 使用同一份配置和同样的 BatchMode 运行逻辑。`connect <alias>` 打印本地 `ssh` 命令；加 `--run` 会直接在前台启动它。
+
+## 安全与限制
+
+- **不处理密码。** 交互式密码提示由终端负责；测试和远程命令统一使用 `BatchMode=yes`，需要输入时直接失败。
+- **主机密钥校验遵循 OpenSSH。** 插件不会修改 `known_hosts`，也不会自动信任新主机密钥；测试和执行命令继承用户的 `StrictHostKeyChecking` / `UserKnownHostsFile` 配置。
+- **交互式终端不受沙箱限制。** **连接** 通过 Host 的 subprocess PTY 启动 `ssh`，因为需要读取用户密钥和 agent。这是用户主动发起的登录，以 Host 用户权限运行，不经过沙箱限制。连接在主动关闭、插件卸载或 Host 进程重启时结束。
+- **连接输出有上限。** 每个连接在内存中保留最近 `terminalBufferBytes` 字节的输出用于重放，更早的输出会被标记为已截断。连接不会跨 Host 重启保留。
+- **不执行 `Match` 块求值。** 其选项会被忽略并给出提示；`Host` 模式、`Include`、先到先得优先级和多值选项均已支持。
+- **暂不支持 SFTP 文件传输和端口转发管理。** 可以使用交互式 ssh 中的 `scp`、`sftp`、`-L` 等；面板提供远程命令执行和交互式登录。
+- **远程命令是真实执行的。** `ssh_manage exec` 会通过本机 `ssh` 在远程主机上执行模型要求的命令；正常的 Harness 工具审批策略仍然生效。
+
+## 开发
+
+```sh
+npm install
+npm run build
+node --test --test-force-exit test/*.test.mjs
+```
+
+`src/client.js` 是浏览器端源码；`scripts/build-client.mjs` 会把它和 `@xterm/xterm` 及其样式一起打包成 DSH 模块加载器使用的 `lib/client.js`。测试覆盖配置解析、Include 展开与循环、Host 匹配、先到先得优先级、安全的配置添加/移除与回滚、状态规范化、快照合并、参数构造、BatchMode 执行、连接生命周期、输出流、连接数限制、超时和输出截断。
+
+## 许可证
+
+MIT

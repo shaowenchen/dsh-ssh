@@ -1,0 +1,144 @@
+# dsh-ssh
+
+English | [简体中文](./README.zh-CN.md)
+
+Open **SSH** in the DeepSeek Harness left sidebar for one unified SSH manager: browse the hosts in your local OpenSSH configuration, search them, and open interactive logins in an embedded terminal. Connections belong to this plugin, not to a Chat Session, so switching sessions or leaving the panel never closes them. The same operations are available to the agent through the `ssh_manage` tool.
+
+## Overview
+
+### Plugin
+
+Manage SSH connections from the sidebar.
+
+The panel lists hosts from your OpenSSH configuration by recent use and opens each connection in an embedded terminal. Connections belong to the plugin: switching sessions or reloading the page keeps them alive.
+
+![SSH host panel](docs/images/dsh-ssh-plugin.png)
+
+## Install
+
+This checkout is a local DeepSeek Harness bundle. Install it from the plugin manager or with the CLI:
+
+```sh
+dsh plugin --profile web add file:/home/shaowenchen/Code/dsh-ssh
+```
+
+Or in the Web UI open **Plugins → Add plugin** and choose this directory. Restart `dsh web` after installing (the profile uses `patchReload: startup`).
+
+Requirements: dsh `^0.3.0-rc.4`, Node `>=22`, and a local `ssh` client. The embedded terminal is bundled from `@xterm/xterm`; connections use the Web profile's subprocess PTY service.
+
+## What it does
+
+- **Reads the real OpenSSH configuration.** Parses `~/.ssh/config` and recursive `Include` files, including globs, quoted values, `Host` patterns and negated patterns. Options keep OpenSSH's precedence: the first obtained scalar value wins, while options such as `IdentityFile` accumulate in order. `Match` blocks are counted and reported as warnings because they are not evaluated. Wildcard-only aliases (`Host db*.internal`) are not listed as connectable hosts.
+- **Host browser.** Search alias, hostname, user, port, jump host, tags and notes. There is no filter row: the list is simply ordered by most recent use, with never-used hosts following in alias order. The list shows effective hostname/user/port, jump host badges, tags, notes, last connection time and connection count.
+- **Persistent plugin-level connections.** **Connect** starts the local `ssh` client directly in a PTY owned by the plugin and enters the host view with an embedded xterm terminal inside the SSH panel. Connections are not tied to any Chat Session: leave the SSH panel, switch Chat Sessions, reload the page, or change main panels and the connection keeps running with output buffered in the Host for replay. The host list page shows no connection tabs; after entering a host, its view shows one tab per connection of that host plus a **+** tab that directly opens another connection to the same host (no host selection needed). Each tab has an **X** that closes that single connection, and right-clicking a tab offers close current, close all to the left, close all to the right, close other connections and close all connections for the current host. **Back to list** returns to the host list. The terminal header **Close current connection** / **Reconnect** manage only the current connection and show the remote exit code. Multiple connections can be open at once (default limit 12), using your normal OpenSSH configuration, keys, `ssh-agent` and jump hosts, so password-based hosts still prompt normally inside the terminal.
+- **Non-interactive login test through the agent/CLI.** The `ssh_manage test` action, HTTP API and CLI run `ssh -o BatchMode=yes -o NumberOfPasswordPrompts=0 -o ConnectTimeout=… -- <destination> "echo DSH_SSH_OK"` and report whether key/agent authentication succeeds, with duration, exit code and stderr. It never prompts for a password or host-key confirmation.
+- **Code-friendly clipboard and paste.** `Ctrl/Cmd+C` copies the terminal selection when one exists (with no selection, Ctrl+C still interrupts), `Ctrl/Cmd+Shift+C` and `Ctrl+Insert` copy, and `Ctrl/Cmd+Shift+V` / `Shift+Insert` paste. Pasted text is normalized to clean line endings and passed through xterm's bracketed-paste handling; large pastes are queued in order so bracketed-paste wrappers and multi-byte text are never interleaved. If the remote program has not enabled bracketed paste, the terminal shows a short hint (for Vim use `:set paste`).
+- **Pinned TOTP shortcuts.** Use **+TOTP** in the panel header to add a Base32 secret or paste an `otpauth://totp/...` link. Entries appear in a sticky bar at the top of the panel with a label, a **Copy** button and a remove button. The numeric code is never rendered in the UI; **Copy** fetches the current code from the Host and copies it. Secrets are stored in the plugin's local state on the Host and codes are generated there.
+- **Remote commands through the agent/CLI.** `ssh_manage exec`, the HTTP API and CLI run one non-interactive command on a host with a timeout and bounded stdout/stderr. Output is capped by `maxOutputBytes`, and the agent command can be cancelled with its request signal.
+- **Tags, notes and recents.** Stored per host through the `dsh_ssh_plugin` storage domain so they survive restarts; tags and notes remain visible on the host row. If the storage service is unavailable the panel still works in memory and says so in the footer.
+- **Add and remove hosts in the SSH config.** **Add host** writes a new `Host` block (`HostName`, `Port`, `User`) into the local OpenSSH user config (`~/.ssh/config` or the configured `configFile`) before the first existing `Host`/`Match` block so its explicit values win, and keeps a `.dsh-ssh.bak` copy of each changed file. **Remove** deletes the alias from every config file that declares it: a shared `Host web backup` line keeps its other patterns and options, while a single-host block is removed entirely; all connections to that host are closed, and its plugin metadata (note and tags) is deleted. Removal also works across `Include` files, and refuses to auto-remove a block that itself contains an `Include` directive. If earlier global options would override a new host, the add is rolled back with an explanation.
+- **Duplicate and edit hosts.** **Duplicate** opens an editable dialog prefilled with `<alias>-copy` (or `<alias>-copy2`, and so on if already taken) plus the source HostName/Port/User. Saving copies the source Host block's other directives (`ProxyJump`, `IdentityFile`, `ProxyCommand`, `ForwardAgent`, ...) into the new block and copies the note/tags metadata. **Edit** opens the same dialog for an existing concrete host, requires a non-empty alias, and updates its Host line and HostName/Port/User in place while preserving other options. Shared `Host` lines, multiple declarations and blocks containing `Include` are refused for safe manual editing. Renaming a host closes that host's existing connections.
+- **Outer close closes all connections for one host.** When a host has connections, its row shows **Close connection** instead of only **Connect** (the primary button becomes **Open** to select the host's tab). **Close connection** terminates and removes every connection tab for that host after confirmation, without touching other hosts; use the tab **X** or right-click menu when you only want to close one or a side of the tab list.
+- **Warnings.** Missing includes, include cycles, invalid ports, skipped `Match` blocks and unusable aliases are shown at the top of the panel and returned by the agent tool.
+- **Agent tool `ssh_manage`.** Actions: `list`, `get`, `test`, `exec`, `connect`. `connect` opens a plugin-level connection (returning its connection id) that appears in the SSH panel; it does not depend on or change any Chat Session. `exec` and `test` are BatchMode and therefore never block on a password prompt.
+- **CLI.** `dsh-ssh list`, `test`, `exec` and `connect` use the same parser and runner.
+
+## Usage
+
+1. Open **SSH** in the left sidebar. The plugin home page is the host list and has no connection tabs.
+2. Search the hosts read from `~/.ssh/config`; the most recently used hosts are at the top.
+3. Click **Connect** (or **Open** for a host that already has connections) to enter that host's view, where the top tabs are the connections of the current host; **+** adds another connection to the same host.
+4. Use **Close connection** on a host row to close all of that host's connections; close individual tabs with their **X** or right-click a tab for close-left/right/others/all.
+5. Use **Add host**, **Duplicate** and **Edit** to create or change Host blocks in the local SSH config, and **Remove** to delete a host from the config and close its connections.
+6. Use **Back to list** to return to the host list, and switch to other pages freely; connections remain until you close them or the Host process restarts.
+
+The panel refreshes on mount, on window focus, after mutations, and every 5 seconds while visible, so edits to `~/.ssh/config` and connections opened elsewhere appear without restarting DeepSeek Harness. **Refresh** reads the files immediately.
+
+### Configuration
+
+The plugin has no schema-driven settings page in this version. Its row accepts these optional fields in `cordis.patch.yml`:
+
+```yaml
+- id: dsh-ssh
+  name: dsh-ssh
+  config:
+    configFile: ~/.ssh/config
+    connectTimeoutSec: 8
+    execTimeoutSec: 30
+    maxOutputBytes: 65536
+    terminalBufferBytes: 524288
+    maxConnections: 12
+    sshBinary: ssh
+```
+
+| Field | Default | Meaning |
+|---|---|---|
+| `configFile` | `~/.ssh/config` | OpenSSH user config file. `DSH_SSH_CONFIG` overrides it. |
+| `connectTimeoutSec` | `8` | Timeout for the connectivity test and SSH `ConnectTimeout`. |
+| `execTimeoutSec` | `30` | Default timeout for a non-interactive remote command. |
+| `maxOutputBytes` | `65536` | Independent stdout/stderr retention limit. |
+| `terminalBufferBytes` | `524288` | Per-connection output replay buffer kept in Host memory. |
+| `maxConnections` | `12` | Maximum retained plugin-level connections (running or exited, until closed). |
+| `sshBinary` | `ssh` | Local SSH executable. |
+
+## HTTP API
+
+The authenticated route is `/api/dsh.ssh`.
+
+- `GET /api/dsh.ssh` returns `{ ok, hosts, warnings, files, configFile, config, storage, generatedAt, connections }`.
+- `GET /api/dsh.ssh?stream=<connectionId>` returns a long-lived `application/x-ndjson` stream. The first frame is a `snapshot` with the replay buffer, then `output`, `exit`, `closed` or `overflow` frames.
+- `GET /api/dsh.ssh?totp=1` returns the current codes and period metadata for pinned TOTP entries (never the secrets).
+- `POST /api/dsh.ssh` with an operation in `op`:
+  - `setPref` `{ key, tags?, note? }`
+  - `addTotp` `{ label?, secret }` — adds a pinned TOTP; `secret` accepts Base32 or `otpauth://totp/...`
+  - `removeTotp` `{ id }` — removes a TOTP entry
+  - `addHost` `{ name?, hostname, user?, port? }` — writes a Host block to the local SSH config
+  - `cloneHost` `{ key, name?, hostname, user?, port? }` — copies one host block into a new Host block
+  - `updateHost` `{ key, name?, hostname, user?, port? }` — updates an existing Host block in place
+  - `removeHost` `{ key }` — removes the host from the local SSH config and closes its connections
+  - `test` `{ key }`
+  - `exec` `{ key, command, timeoutSec? }`
+  - `open` `{ key, cols?, rows? }` — starts a plugin-level connection and returns `{ connection, snapshot }`
+  - `connection.write` `{ id, data }`
+  - `connection.resize` `{ id, cols, rows }`
+  - `connection.close` `{ id }`
+  - `connection.closeHost` `{ key }` — close all connections for one host
+  - `connection.closeMany` `{ ids }` — close an arbitrary set of connections (used by the tab menu)
+  - `refresh`
+
+Mutations that change saved state return the fresh `snapshot` as well as the operation result.
+
+## CLI
+
+```sh
+dsh-ssh list [--query TEXT] [--json] [--config FILE]
+dsh-ssh test <alias> [--timeout SEC] [--json]
+dsh-ssh exec <alias> [--timeout SEC] -- <remote command>
+dsh-ssh connect <alias> [--run]
+```
+
+The CLI reads the same config and uses the same BatchMode SSH runner. `connect <alias>` prints the local `ssh` command; `--run` launches it in the foreground.
+
+## Security and limitations
+
+- **No password handling.** Interactive password prompts belong to the terminal; tests and remote commands use `BatchMode=yes` and fail instead of waiting for input.
+- **Host-key checks follow OpenSSH.** The plugin never edits `known_hosts` and never auto-trusts a new host key. Test and exec inherit the user's `StrictHostKeyChecking` / `UserKnownHostsFile` settings.
+- **Interactive terminals are unconfined.** `Connect` starts `ssh` through the Host subprocess PTY because it must read the user's keys and agent. It is a user-initiated login running with the Host user's permissions; it is not sandboxed. Connections end when closed, when the plugin is unloaded, or when the Host process restarts.
+- **Connection output is bounded.** Each connection keeps the most recent `terminalBufferBytes` in memory for replay; earlier output is marked as truncated. Connections do not survive a Host restart.
+- **`Match` blocks are not evaluated.** Their options are ignored and a warning is shown. `Host` patterns, `Include`, first-value precedence and multi-value options are supported.
+- **No SFTP/file transfer or port-forward management yet.** Remote commands and interactive ssh (where you can use `scp`, `sftp` or `-L` yourself) are supported.
+- **Remote commands are real.** `ssh_manage exec` runs whatever the model asks on the remote host through the local `ssh` client; normal Harness tool approval policy still applies.
+
+## Development
+
+```sh
+npm install
+npm run build
+node --test --test-force-exit test/*.test.mjs
+```
+
+`src/client.js` is the browser source; `scripts/build-client.mjs` bundles it together with `@xterm/xterm` and its stylesheet into `lib/client.js` for the DeepSeek Harness module loader. The tests cover the config parser, Include expansion and cycles, Host matching, first-value precedence, safe config add/remove and rollback, state normalization, snapshot merging, argument construction, BatchMode execution, connection lifecycle, output streaming, limits, timeouts and output truncation.
+
+## License
+
+MIT

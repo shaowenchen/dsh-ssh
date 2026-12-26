@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "SSH",
+    "description": "Open SSH in the left sidebar for one unified SSH manager: read the local ~/.ssh/config (including Include), search, tag and keep notes, with hosts ordered by most recent use; open an interactive ssh login in the panel's built-in terminal, with connections owned by the plugin so switching chat sessions or leaving the panel never disconnects them, and manage several connection tabs at once; host rows offer connect, close, close all connections, duplicate, edit and remove; adding a host writes it to ~/.ssh/config, duplicating creates a -copy host that can be edited before saving, editing updates the Host block in place, and removing deletes it from ~/.ssh/config and closes its connections. The ssh_manage tool, HTTP API and CLI provide effective-config inspection, non-interactive login tests and remote command execution. Requires a local ssh client; interactive logins reuse keys/agent and password prompts stay inside the terminal."
+  }
+}
