@@ -24,7 +24,7 @@ dsh plugin --profile web add file:/home/shaowenchen/Code/dsh-ssh
 
 Or in the Web UI open **Plugins → Add plugin** and choose this directory. Restart `dsh web` after installing (the profile uses `patchReload: startup`).
 
-Requirements: dsh `^0.3.0-rc.4`, Node `>=22`, and a local `ssh` client. The embedded terminal is bundled from `@xterm/xterm`; connections use the Web profile's subprocess PTY service.
+Requirements: dsh `>=0.3.0-rc.1 <0.5.0`, Node `>=22`, and a local `ssh` client. The embedded terminal is bundled from `@xterm/xterm`; connections use the Web profile's subprocess PTY service.
 
 ## What it does
 

@@ -24,7 +24,7 @@ dsh plugin --profile web add file:/home/shaowenchen/Code/dsh-ssh
 
 也可以在 Web UI 中打开 **插件 → 添加插件**，选择本目录。安装后需要重启 `dsh web`（当前 profile 使用 `patchReload: startup`）。
 
-要求：dsh `^0.3.0-rc.4`、Node `>=22`，以及本机 `ssh` 客户端。内置终端由 `@xterm/xterm` 打包进插件；连接使用 Web profile 的 subprocess PTY 服务。
+要求：dsh `>=0.3.0-rc.1 <0.5.0`、Node `>=22`，以及本机 `ssh` 客户端。内置终端由 `@xterm/xterm` 打包进插件；连接使用 Web profile 的 subprocess PTY 服务。
 
 ## 功能
 
