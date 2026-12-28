@@ -252,6 +252,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'terminal.menu': '终端操作',
       'terminal.copySelection': '复制选中内容',
       'terminal.paste': '粘贴',
+      'terminal.fullscreen': '全屏',
+      'terminal.exitFullscreen': '退出全屏',
+      'terminal.fullscreenUnavailable': '当前环境不支持全屏。',
       'terminal.pasteUnavailable': '无法读取剪贴板，请使用 Ctrl+V 粘贴。',
       'host.openTab': '打开标签',
       'host.open': '打开',
@@ -492,6 +495,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'terminal.menu': 'Terminal actions',
       'terminal.copySelection': 'Copy selection',
       'terminal.paste': 'Paste',
+      'terminal.fullscreen': 'Fullscreen',
+      'terminal.exitFullscreen': 'Exit fullscreen',
+      'terminal.fullscreenUnavailable': 'Fullscreen is not available in this environment.',
       'terminal.pasteUnavailable': 'Cannot read the clipboard; use Ctrl+V to paste.',
       'host.openTab': 'Open tab',
       'host.open': 'Open',
@@ -795,7 +801,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-btn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2,#f5f5f5);color:var(--dsw-alias-label-primary,#1a1a1a);border-color:var(--dsw-alias-border-l2,#d0d0d0)}
 .dshssh-btn[data-active="true"]{border-color:var(--dsw-alias-brand-primary,#4d6bfe);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 8%,transparent);color:var(--dsw-alias-brand-primary,#4d6bfe)}
 .dshssh-btn:disabled{opacity:.55;cursor:default}
-.dshssh-btn:focus-visible,.dshssh-chip:focus-visible,.dshssh-iconbtn:focus-visible,.dshssh-aliasbtn:focus-visible,.dshssh-searchclear:focus-visible,.dshssh-tabmain:focus-visible,.dshssh-tab-hosts:focus-visible,.dshssh-tabclose:focus-visible,.dshssh-tab-add:focus-visible,.dshssh-menuitem:focus-visible,.dshssh-toast-close:focus-visible,.dshssh-actionbtn:focus-visible,.dshssh-totpcopy:focus-visible,.dshssh-totpremove:focus-visible,.dshssh-segbtn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4d6bfe);outline-offset:2px}
+.dshssh-btn:focus-visible,.dshssh-chip:focus-visible,.dshssh-iconbtn:focus-visible,.dshssh-aliasbtn:focus-visible,.dshssh-searchclear:focus-visible,.dshssh-tabmain:focus-visible,.dshssh-tab-hosts:focus-visible,.dshssh-tabclose:focus-visible,.dshssh-tab-add:focus-visible,.dshssh-menuitem:focus-visible,.dshssh-action-error-close:focus-visible,.dshssh-actionbtn:focus-visible,.dshssh-totpcopy:focus-visible,.dshssh-totpremove:focus-visible,.dshssh-segbtn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4d6bfe);outline-offset:2px}
 .dshssh-btn-primary{border-color:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary,#4d6bfe));background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary,#4d6bfe));color:var(--dsw-alias-label-primary-foreground,#fff)}
 .dshssh-btn-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover,var(--dsw-alias-brand-primary,#4d6bfe));color:var(--dsw-alias-label-primary-foreground,#fff)}
 .dshssh-btn-danger{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 55%,var(--dsw-alias-border-l1,#e2e2e2));color:var(--dsw-alias-state-error-primary,#e5484d)}
@@ -872,15 +878,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-empty-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
 .dshssh-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a);padding-top:2px}
 .dshssh-errorline{color:var(--dsw-alias-state-error-primary,#e5484d)}
-.dshssh-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:900;display:flex;align-items:center;gap:10px;max-width:min(600px,calc(100vw - 32px));padding:10px 10px 10px 14px;border:1px solid var(--dsw-alias-border-l2,#d0d0d0);border-radius:11px;background:var(--dsw-alias-bg-overlay,#fff);color:var(--dsw-alias-label-primary,#1a1a1a);box-shadow:0 10px 32px rgba(0,0,0,.22);font-family:var(--dsw-font-family,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif);font-size:12.5px;line-height:1.45}
-.dshssh-toast[data-tone="success"]{border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary,#2f8f46) 45%,var(--dsw-alias-border-l1,#e6e6e6))}
-.dshssh-toast[data-tone="error"]{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 55%,var(--dsw-alias-border-l1,#e6e6e6))}
-.dshssh-toast-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--dsw-alias-label-tertiary,#8a8a8a)}
-.dshssh-toast[data-tone="success"] .dshssh-toast-dot{background:var(--dsw-alias-state-success-primary,#2f8f46)}
-.dshssh-toast[data-tone="error"] .dshssh-toast-dot{background:var(--dsw-alias-state-error-primary,#e5484d)}
-.dshssh-toast-text{flex:1;min-width:0;overflow-wrap:anywhere}
-.dshssh-toast-close{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary,#8a8a8a);cursor:pointer;flex:none}
-.dshssh-toast-close:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3);color:var(--dsw-alias-label-primary,#1a1a1a)}
+.dshssh-action-error{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 45%,var(--dsw-alias-border-l1,#e6e6e6));border-radius:9px;background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 6%,var(--dsw-alias-bg-layer-1,#fff));color:var(--dsw-alias-state-error-primary,#e5484d);font-size:12px;line-height:1.5}
+.dshssh-action-error-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.dshssh-action-error-close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-state-error-primary,#e5484d);cursor:pointer}
+.dshssh-action-error-close:hover{background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 10%,transparent)}
 .dshssh-totpbar{position:sticky;top:8px;z-index:20;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:14px;background:var(--dsw-alias-bg-layer-1,#fff);box-shadow:0 6px 20px rgba(0,0,0,.08)}
 .dshssh-totpitem{display:inline-flex;align-items:center;gap:6px;min-width:0;height:30px;padding:0 4px 0 9px;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:999px;background:var(--dsw-alias-bg-layer-1,#fff)}
 .dshssh-totpbadge{flex:none;padding:2px 4px;border-radius:4px;background:var(--dsw-alias-bg-layer-2,#f0f1f3);color:var(--dsw-alias-label-tertiary,#8a8a8a);font-size:9px;font-weight:700;line-height:1;letter-spacing:.06em}
@@ -964,7 +965,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-menuitem[data-tone="danger"]{color:var(--dsw-alias-state-error-primary,#e5484d)}
 .dshssh-menuitem[data-tone="danger"]:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 9%,var(--dsw-alias-bg-layer-1,#fff));color:var(--dsw-alias-state-error-primary,#e5484d)}
 .dshssh-menusep{height:1px;margin:4px 6px;background:var(--dsw-alias-border-l1,#e6e6e6)}
-.dshssh-termview{display:flex;flex-direction:column;gap:8px;min-width:0}
+.dshssh-termview{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.dshssh-termview:fullscreen,.dshssh-termview:-webkit-full-screen{display:flex;flex-direction:column;width:100vw;height:100vh;box-sizing:border-box;padding:12px;gap:10px;background:var(--dsw-alias-bg-base,#fafafa);overflow:hidden}
+.dshssh-termview:fullscreen .dshssh-termhost,.dshssh-termview:-webkit-full-screen .dshssh-termhost{flex:1 1 auto;height:auto;min-height:0;max-height:none;border-radius:10px}
 .dshssh-termhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .dshssh-termmeta{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;min-width:0;font-size:12.5px}
 .dshssh-termalias{font-weight:650;font-size:14px;color:var(--dsw-alias-label-primary,#1a1a1a);overflow-wrap:anywhere}
@@ -975,7 +978,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-termstate[data-state="failed"]::before{background:var(--dsw-alias-state-error-primary,#e5484d)}
 .dshssh-rec{display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:4px;background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 12%,transparent);color:var(--dsw-alias-state-error-primary,#e5484d);font-size:9.5px;font-weight:700;line-height:1;letter-spacing:.05em}
 .dshssh-termactions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.dshssh-termhost{width:100%;height:clamp(360px,calc(100vh - 300px),820px);min-height:300px;overflow:hidden;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:12px;background:var(--dsw-alias-bg-base,#fafafa);color:var(--dsw-alias-label-primary,#1a1a1a)}
+.dshssh-termhost{width:100%;height:max(420px,calc(100vh - 220px));height:max(420px,calc(100dvh - 220px));min-height:420px;overflow:hidden;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:12px;background:var(--dsw-alias-bg-base,#fafafa);color:var(--dsw-alias-label-primary,#1a1a1a)}
 .dshssh-termhost .xterm{height:100%;padding:6px}
 .dshssh-termfoot{font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a);overflow-wrap:anywhere}
 .dshssh-termhint{font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a);overflow-wrap:anywhere}
@@ -1776,6 +1779,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 
     function ConnectionTerminal({ connection, t, apiPost, theme, onClose, onReconnect, onRefresh }) {
       const hostRef = useRef(null)
+      const viewRef = useRef(null)
       const termRef = useRef(null)
       const fitRef = useRef(null)
       const [status, setStatus] = useState(connection.state)
@@ -1784,6 +1788,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const [truncated, setTruncated] = useState(false)
       const [pasteHint, setPasteHint] = useState(false)
       const [contextMenu, setContextMenu] = useState(null)
+      const [fullscreen, setFullscreen] = useState(false)
 
       useEffect(() => {
         setStatus(connection.state)
@@ -1804,6 +1809,23 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         window.addEventListener('keydown', onKey)
         return () => window.removeEventListener('keydown', onKey)
       }, [contextMenu])
+
+      useEffect(() => {
+        if (typeof document === 'undefined') return undefined
+        const updateFullscreen = () => {
+          const view = viewRef.current
+          const active = Boolean(view)
+            && (document.fullscreenElement === view || document.webkitFullscreenElement === view)
+          setFullscreen(active)
+          requestAnimationFrame(() => fitRef.current?.())
+        }
+        document.addEventListener('fullscreenchange', updateFullscreen)
+        document.addEventListener('webkitfullscreenchange', updateFullscreen)
+        return () => {
+          document.removeEventListener('fullscreenchange', updateFullscreen)
+          document.removeEventListener('webkitfullscreenchange', updateFullscreen)
+        }
+      }, [])
 
       useEffect(() => {
         const host = hostRef.current
@@ -2059,6 +2081,24 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           ? t('connection.exitCode', { code: exitInfo.exitCode })
           : exitInfo.signal ? t('connection.signal', { signal: exitInfo.signal }) : null
       const canReconnect = status !== 'running' && status !== 'closed'
+      const toggleFullscreen = async () => {
+        const view = viewRef.current
+        if (!view || typeof document === 'undefined') return
+        try {
+          const current = document.fullscreenElement || document.webkitFullscreenElement
+          if (current === view) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen
+            if (!exit) throw new Error('fullscreen unavailable')
+            await exit.call(document)
+          } else {
+            const request = view.requestFullscreen || view.webkitRequestFullscreen
+            if (!request) throw new Error('fullscreen unavailable')
+            await request.call(view)
+          }
+        } catch {
+          setError(t('terminal.fullscreenUnavailable'))
+        }
+      }
       const hasSelection = termRef.current?.hasSelection?.() ?? false
       const copyMenuSelection = () => {
         const term = termRef.current
@@ -2116,8 +2156,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           onClick: () => { void pasteMenuClipboard() },
         }, t('terminal.paste'))))
 
-      return h(React.Fragment, null,
-        h('div', { className: 'dshssh-termview' },
+      return h('div', { className: 'dshssh-termview', ref: viewRef },
         h('div', { className: 'dshssh-termhead' },
           h('div', { className: 'dshssh-termmeta' },
             h('span', { className: 'dshssh-termalias' }, connection.alias),
@@ -2135,6 +2174,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             }, t('connection.reconnect')),
             h('button', {
               type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
+              onClick: () => void toggleFullscreen(),
+            }, fullscreen ? t('terminal.exitFullscreen') : t('terminal.fullscreen')),
+            h('button', {
+              type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
               onClick: () => onClose(connection),
             }, t('connection.closeCurrent')))),
         error && h('div', { className: 'dshssh-error', role: 'alert' }, error),
@@ -2147,7 +2190,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           'aria-label': t('terminal.label', { alias: connection.alias }),
         }),
         detail && h('div', { className: 'dshssh-termfoot' }, detail),
-        canReconnect && h('div', { className: 'dshssh-termhint' }, t('connection.exitedHint'))),
+        canReconnect && h('div', { className: 'dshssh-termhint' }, t('connection.exitedHint')),
         terminalMenuNode)
     }
 
@@ -2363,12 +2406,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }, [selectedTab, data.connections, snapshot.status])
 
       useEffect(() => {
-        if (!notice || notice.tone === 'error') return undefined
-        const timer = setTimeout(() => setNotice(null), 5000)
-        return () => clearTimeout(timer)
-      }, [notice])
-
-      useEffect(() => {
         const root = rootRef.current
         if (!root) return undefined
         if (modal || confirmState) root.setAttribute('inert', '')
@@ -2440,7 +2477,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         return () => { cancelled = true }
       }, [statsOpen, statsPeriod, statsNonce])
 
-      const showNotice = useCallback((tone, text) => setNotice({ tone, text }), [])
+      const showNotice = useCallback((tone, text) => {
+        if (tone === 'error') setNotice({ tone, text })
+        else setNotice(null)
+      }, [])
       const reloadConnections = useCallback(() => { void source.load(true) }, [source])
       const closeModal = useCallback(() => setModal(null), [])
       const openAdhoc = useCallback(() => setModal({ type: 'hostform', mode: 'add' }), [])
@@ -2730,7 +2770,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           }
           if (!current?.code) throw new Error('missing TOTP code')
           await copyText(current.code)
-          showNotice('success', t('totp.copied', { label: entry.label }))
         } catch {
           showNotice('error', t('totp.copyFailed'))
         }
@@ -3129,18 +3168,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
                     onRefresh: reloadConnections,
                   })
                   : h(React.Fragment, null, toolbar, content)),
-            footer)),
-        notice && h('div', {
-          className: 'dshssh-toast', 'data-tone': notice.tone,
-          role: notice.tone === 'error' ? 'alert' : 'status',
-        },
-        h('span', { className: 'dshssh-toast-dot', 'aria-hidden': 'true' }),
-        h('span', { className: 'dshssh-toast-text' }, notice.text),
-        h('button', {
-          type: 'button', className: 'dshssh-toast-close',
-          'aria-label': t('action.close'), title: t('action.close'),
-          onClick: () => setNotice(null),
-        }, h(IconClose, { size: 13 }))),
+            footer,
+            notice && h('div', { className: 'dshssh-action-error', role: 'alert' },
+              h('span', { className: 'dshssh-action-error-text' }, notice.text),
+              h('button', {
+                type: 'button', className: 'dshssh-action-error-close',
+                'aria-label': t('action.close'), title: t('action.close'),
+                onClick: () => setNotice(null),
+              }, h(IconClose, { size: 13 }))))),
         dialog,
         connectionMenuNode)
     }
