@@ -902,14 +902,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-segbtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);font:inherit;font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap}
 .dshssh-segbtn:hover{color:var(--dsw-alias-label-primary,#1a1a1a)}
 .dshssh-segbtn[data-active="true"]{background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1a1a1a);box-shadow:0 1px 2px rgba(0,0,0,.07)}
-.dshssh-stats-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-.dshssh-statcard{min-width:0;padding:12px;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#fff);transition:border-color .15s ease,box-shadow .15s ease}
-.dshssh-statcard:hover{border-color:var(--dsw-alias-border-l2,#d0d0d0);box-shadow:0 2px 10px rgba(0,0,0,.04)}
-.dshssh-statcard-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.dshssh-statcard-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:7px;background:var(--dsw-alias-bg-layer-2,#f2f3f5);color:var(--dsw-alias-label-secondary,#6b6b6b)}
-.dshssh-statcard-label{font-size:11px;color:var(--dsw-alias-label-tertiary,#8a8a8a)}
-.dshssh-statcard-value{margin-top:5px;font-size:22px;font-weight:700;line-height:1.15;color:var(--dsw-alias-label-primary,#1a1a1a);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.dshssh-statcard-sub{margin-top:5px;font-size:10.5px;line-height:1.45;color:var(--dsw-alias-label-secondary,#6b6b6b)}
+.dshssh-stats-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:12px;background:var(--dsw-alias-border-l1,#e6e6e6);overflow:hidden}
+.dshssh-statcard{min-width:0;padding:13px 14px;background:var(--dsw-alias-bg-layer-1,#fff)}
+.dshssh-statcard-top{display:flex;align-items:center;gap:7px;min-width:0}
+.dshssh-statcard-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;border-radius:6px;background:var(--dsw-alias-bg-layer-2,#f2f3f5);color:var(--dsw-alias-label-tertiary,#8a8a8a)}
+.dshssh-statcard-label{min-width:0;font-size:11px;font-weight:550;line-height:1.35;color:var(--dsw-alias-label-secondary,#6b6b6b);overflow-wrap:anywhere}
+.dshssh-statcard-value{margin-top:8px;font-size:22px;font-weight:700;line-height:1.15;color:var(--dsw-alias-label-primary,#1a1a1a);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dshssh-statcard-sub{margin-top:4px;font-size:10.5px;line-height:1.45;color:var(--dsw-alias-label-secondary,#6b6b6b);overflow-wrap:anywhere}
 .dshssh-statspanel{min-width:0;padding:14px;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#fff)}
 .dshssh-statspanel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .dshssh-statspanel-title{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12.5px;font-weight:650;color:var(--dsw-alias-label-primary,#1a1a1a)}
@@ -1006,6 +1005,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-pre{max-height:260px;overflow:auto;margin:0;padding:10px 12px;border-radius:9px;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);background:var(--dsw-alias-bg-base,#fafafa);color:var(--dsw-alias-label-primary,#1a1a1a);font-family:var(--ds-font-family-code,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:11.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .dshssh-error{font-size:12px;color:var(--dsw-alias-state-error-primary,#e5484d);overflow-wrap:anywhere}
 .dshssh-confirm-message{font-size:13px;line-height:1.6;color:var(--dsw-alias-label-secondary,#6b6b6b);overflow-wrap:anywhere}
+@container (max-width:960px){
+  .dshssh-stats-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dshssh-statcard:last-child:nth-child(odd){grid-column:span 2}
+}
+@container (max-width:600px){
+  .dshssh-stats-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @container (max-width:760px){
   .dshssh-page{padding:18px 14px 40px;gap:12px}
   .dshssh-header{align-items:flex-start;flex-direction:column}
@@ -1014,7 +1020,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-actions{width:100%;justify-content:flex-start;padding-left:0}
   .dshssh-details{padding:14px}
   .dshssh-detail-grid{grid-template-columns:minmax(96px,130px) minmax(0,1fr)}
-  .dshssh-stats-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dshssh-stats-actions{width:100%}
   .dshssh-stats-actions .dshssh-segmented{width:100%}
   .dshssh-stats-actions .dshssh-segbtn{flex:1}
@@ -2238,8 +2243,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const maxMetric = Math.max(1, ...buckets.map((bucket) => Number(bucket[chartMetric]) || 0))
       const card = (label, value, sub, icon) => h('div', { className: 'dshssh-statcard' },
         h('div', { className: 'dshssh-statcard-top' },
-          h('span', { className: 'dshssh-statcard-label' }, label),
-          h('span', { className: 'dshssh-statcard-icon' }, icon)),
+          h('span', { className: 'dshssh-statcard-icon' }, icon),
+          h('span', { className: 'dshssh-statcard-label' }, label)),
         h('div', { className: 'dshssh-statcard-value' }, value),
         h('div', { className: 'dshssh-statcard-sub' }, sub))
       const cards = stats && [
