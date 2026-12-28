@@ -508,6 +508,13 @@ test('computes SSH statistics and creates and reuses a summary session', async (
     assert.equal(fixture.createdSessions.length, 1)
     assert.equal(fixture.workspaceSessionIds.length, 1)
     assert.equal(fixture.sessionPrompts.length, 6)
+
+    const selected = await fixture.call('POST', { op: 'summarizePeriod', period: 'all' })
+    assert.equal(selected.status, 200)
+    assert.equal(selected.json.sessionId, 'summary-1')
+    assert.equal(selected.json.period, 'all')
+    assert.equal(fixture.sessionPrompts.length, 7)
+    assert.match(fixture.sessionPrompts[6].content[0].text, /总结全部的远程操作情况/)
   } finally {
     await fixture.cleanup()
   }

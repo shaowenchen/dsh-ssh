@@ -102,11 +102,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'stats.recent.title': '最近会话',
       'stats.recent.meta': '{duration} · {input} 行输入',
       'stats.empty': '还没有录制记录',
-      'stats.summary.button': '总结',
-      'stats.summary.working': '总结中…',
-      'stats.summary.hint': '总结今天、本周、本月的 SSH 操作并写入 ssh-daily 会话',
-      'stats.summary.failed': '无法生成总结：{message}',
-      'stats.summary.created': '已生成总结会话：{sessionId}',
+      'stats.summary.button': '分析',
+      'stats.summary.working': '分析中…',
+      'stats.summary.hint': '分析当前所选时间区间的 SSH 操作并写入 ssh-daily 会话',
+      'stats.summary.failed': '无法生成分析：{message}',
+      'stats.summary.created': '已生成分析会话：{sessionId}',
       'host.connect': '连接',
       'host.connecting': '连接中…',
       'host.test': '测试',
@@ -345,11 +345,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'stats.recent.title': 'Recent sessions',
       'stats.recent.meta': '{duration} · {input} input lines',
       'stats.empty': 'No recordings yet',
-      'stats.summary.button': 'Summary',
-      'stats.summary.working': 'Summarizing…',
-      'stats.summary.hint': 'Summarize today, this week, and this month SSH activity into the ssh-daily session',
-      'stats.summary.failed': 'Could not generate summary: {message}',
-      'stats.summary.created': 'Summary session created: {sessionId}',
+      'stats.summary.button': 'Analyze',
+      'stats.summary.working': 'Analyzing…',
+      'stats.summary.hint': 'Analyze SSH activity for the selected time range into the ssh-daily session',
+      'stats.summary.failed': 'Could not generate analysis: {message}',
+      'stats.summary.created': 'Analysis session created: {sessionId}',
       'host.connect': 'Connect',
       'host.connecting': 'Connecting…',
       'host.test': 'Test',
@@ -2362,7 +2362,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             }, h(IconRefresh, { size: 16, spinning: loading }), t('stats.refresh')),
             h('button', {
               type: 'button', className: 'dshssh-btn dshssh-btn-primary',
-              onClick: () => void onSummary(), disabled: summaryBusy,
+              onClick: () => void onSummary(period), disabled: summaryBusy,
               title: t('stats.summary.hint'),
             }, summaryBusy ? h(Spinner) : h(IconSummary, { size: 16 }),
             summaryBusy ? t('stats.summary.working') : t('stats.summary.button')))),
@@ -2528,12 +2528,12 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const closeModal = useCallback(() => setModal(null), [])
       const openAdhoc = useCallback(() => setModal({ type: 'hostform', mode: 'add' }), [])
       const openTotp = useCallback(() => setModal({ type: 'totp' }), [])
-      const summarizeSsh = async () => {
-        if (summaryBusy) return
+      const summarizeSsh = async (period) => {
+        if (summaryBusy || !period) return
         setSummaryBusy(true)
         setSummaryMessage(null)
         try {
-          const payload = await source.post({ op: 'summarizePeriods' })
+          const payload = await source.post({ op: 'summarizePeriod', period })
           if (payload?.sessionId && typeof source.openSession === 'function') {
             source.openSession(payload.sessionId)
             showNotice('success', t('stats.summary.created', { sessionId: payload.sessionId }))
@@ -2989,7 +2989,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           setSummaryMessage(null)
         },
         onRefresh: () => setStatsNonce((value) => value + 1),
-        onSummary: summarizeSsh,
+        onSummary: (period) => summarizeSsh(period),
         summaryBusy,
         summaryMessage,
       })
@@ -3052,13 +3052,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             type: 'button', className: 'dshssh-searchclear',
             'aria-label': t('search.clear'), title: t('search.clear'),
             onClick: () => setQuery(''),
-          }, h(IconClose, { size: 13 }))),
-        h('button', {
-          type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
-          onClick: () => void summarizeSsh(), disabled: summaryBusy,
-          title: t('stats.summary.hint'),
-        }, summaryBusy ? h(Spinner) : h(IconSummary, { size: 16 }),
-        summaryBusy ? t('stats.summary.working') : t('stats.summary.button')))
+          }, h(IconClose, { size: 13 }))))
 
       let content
       if (loading && data.hosts.length === 0) {
