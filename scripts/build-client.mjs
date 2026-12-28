@@ -21,7 +21,7 @@ const result = await build({
   write: false,
   loader: { '.css': 'text' },
   legalComments: 'none',
-  minify: false,
+  minify: true,
   logLevel: 'silent',
 })
 const output = result.outputFiles?.[0]?.text

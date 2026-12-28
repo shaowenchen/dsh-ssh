@@ -1157,10 +1157,30 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const listeners = new Set()
       let inflight = null
       let revision = 0
+      let dataKey = null
+      let updatedAt = 0
+      const updatedAtListeners = new Set()
 
       function setState(patch) {
         state = { ...state, ...patch }
         for (const listener of [...listeners]) listener()
+      }
+
+      function setUpdatedAt(value) {
+        const next = Number(value) || 0
+        if (next === updatedAt) return
+        updatedAt = next
+        for (const listener of [...updatedAtListeners]) listener()
+      }
+
+      function applySnapshot(payload) {
+        const data = normalizeData(payload)
+        const nextKey = JSON.stringify(data, (key, value) => (key === 'generatedAt' ? undefined : value))
+        setUpdatedAt(data.generatedAt)
+        if (state.status === 'ready' && state.error === null && nextKey === dataKey) return false
+        dataKey = nextKey
+        setState({ status: 'ready', data, error: null })
+        return true
       }
 
       async function load(force = false) {
@@ -1170,7 +1190,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         const task = fetchSnapshot(force === true)
           .then((payload) => {
             if (started === revision) {
-              setState({ status: 'ready', data: normalizeData(payload), error: null })
+              applySnapshot(payload)
             }
             return payload
           })
@@ -1187,9 +1207,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 
       async function post(body, options = {}) {
         const payload = await postOp(body, options.signal)
-        revision += 1
+        const op = body && typeof body === 'object' ? body.op : undefined
+        if (op !== 'connection.write' && op !== 'connection.resize') revision += 1
         if (payload && payload.snapshot) {
-          setState({ status: 'ready', data: normalizeData(payload.snapshot), error: null })
+          revision += 1
+          applySnapshot(payload.snapshot)
         }
         return payload
       }
@@ -1200,6 +1222,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           listeners.add(listener)
           return () => listeners.delete(listener)
         },
+        subscribeUpdatedAt: (listener) => {
+          updatedAtListeners.add(listener)
+          return () => updatedAtListeners.delete(listener)
+        },
+        getUpdatedAt: () => updatedAt,
         load,
         post,
       }
@@ -1831,7 +1858,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         const host = hostRef.current
         if (!host) return undefined
         const term = new Terminal({
-          minimumContrastRatio: 4.5,
+          minimumContrastRatio: 1,
           cursorBlink: true,
           fontSize: terminalFontSize(theme),
           fontFamily: terminalFontFamily(theme),
@@ -1845,41 +1872,46 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         termRef.current = term
         const controller = new AbortController()
         let pendingInput = ''
-        let inputTimer = null
-        let inputQueue = Promise.resolve()
+        let inputScheduled = false
+        let inputSending = false
         let resizeTimer = null
         let lastCols = connection.cols
         let lastRows = connection.rows
         let ended = false
 
-        const enqueueInput = (data) => {
-          if (!data) return
-          const chunks = splitTerminalInput(data)
-          inputQueue = inputQueue.then(async () => {
-            for (const chunk of chunks) {
-              try {
-                await apiPost({ op: 'connection.write', id: connection.id, data: chunk })
-              } catch (failure) {
-                if (!controller.signal.aborted) setError(errorMessage(failure))
-                break
-              }
-            }
+        function scheduleInputFlush() {
+          if (inputScheduled || inputSending) return
+          inputScheduled = true
+          queueMicrotask(() => {
+            inputScheduled = false
+            void flushInput()
           })
         }
-        const flushInput = () => {
-          if (!pendingInput) return
-          const data = pendingInput
-          pendingInput = ''
-          enqueueInput(data)
+        async function flushInput() {
+          if (inputSending) return
+          inputSending = true
+          try {
+            while (pendingInput) {
+              const data = pendingInput
+              pendingInput = ''
+              for (const chunk of splitTerminalInput(data)) {
+                try {
+                  await apiPost({ op: 'connection.write', id: connection.id, data: chunk })
+                } catch (failure) {
+                  pendingInput = ''
+                  if (!controller.signal.aborted) setError(errorMessage(failure))
+                  return
+                }
+              }
+            }
+          } finally {
+            inputSending = false
+          }
+          if (pendingInput && !controller.signal.aborted) scheduleInputFlush()
         }
         const input = term.onData((data) => {
           pendingInput += data
-          if (inputTimer === null) {
-            inputTimer = setTimeout(() => {
-              inputTimer = null
-              flushInput()
-            }, 8)
-          }
+          scheduleInputFlush()
         })
         const notePasteMode = (text) => {
           if (!text.includes('\n')) return
@@ -1987,6 +2019,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
                 const { value, done } = await reader.read()
                 if (done) break
                 buffer += decoder.decode(value, { stream: true })
+                let outputBatch = ''
+                const flushOutput = () => {
+                  if (!outputBatch) return
+                  const data = outputBatch
+                  outputBatch = ''
+                  term.write(data)
+                }
                 let index
                 while ((index = buffer.indexOf('\n')) >= 0) {
                   const line = buffer.slice(0, index)
@@ -1994,6 +2033,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
                   if (!line) continue
                   let event
                   try { event = JSON.parse(line) } catch { continue }
+                  if (event.type === 'output') {
+                    if (event.data) outputBatch += event.data
+                    continue
+                  }
+                  flushOutput()
                   if (event.type === 'snapshot') {
                     term.reset()
                     if (event.data) term.write(event.data)
@@ -2008,8 +2052,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
                       ended = true
                       stop = true
                     }
-                  } else if (event.type === 'output') {
-                    term.write(event.data)
                   } else if (event.type === 'exit') {
                     setStatus(event.state || 'exited')
                     setExitInfo({ exitCode: event.exitCode ?? null, signal: event.signal ?? null })
@@ -2027,6 +2069,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
                     stop = true
                   }
                 }
+                flushOutput()
               }
               if (stop) await reader.cancel().catch(() => {})
               if (ended || controller.signal.aborted) break
@@ -2050,16 +2093,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           host.removeEventListener('mouseup', blockRightMouse, true)
           host.removeEventListener('auxclick', blockRightMouse, true)
           input.dispose()
-          if (inputTimer !== null) {
-            clearTimeout(inputTimer)
-            inputTimer = null
-          }
           if (resizeTimer !== null) clearTimeout(resizeTimer)
-          if (pendingInput) {
-            const data = pendingInput
-            pendingInput = ''
-            enqueueInput(data)
-          }
           term.dispose()
           termRef.current = null
           fitRef.current = null
@@ -2345,6 +2379,15 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
     }
 
     /* ---------- main panel ---------- */
+
+    function UpdatedAt({ source, t }) {
+      const updatedAt = useSyncExternalStore(
+        source.subscribeUpdatedAt,
+        source.getUpdatedAt,
+        source.getUpdatedAt,
+      )
+      return h('span', null, t('footer.updated', { time: formatClock(updatedAt) }))
+    }
 
     function Panel({ source, t, useTheme }) {
       const snapshot = useSyncExternalStore(source.subscribe, source.getSnapshot, source.getSnapshot)
@@ -3066,7 +3109,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }
 
       const footer = h('div', { className: 'dshssh-footer' },
-        h('span', null, t('footer.updated', { time: formatClock(data.generatedAt) })),
+        h(UpdatedAt, { source, t }),
         connections.length > 0 && h('span', null, t('footer.connections', { count: connections.length })),
         data.storage === 'memory' && h('span', null, t('footer.memory')),
         data.storageError && h('span', { className: 'dshssh-errorline', role: 'status' }, data.storageError),

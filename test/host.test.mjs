@@ -407,6 +407,32 @@ test('closes an arbitrary set of connections', async () => {
   }
 })
 
+test('coalesces rapid output frames without losing or reordering terminal data', async () => {
+  const fixture = await setup()
+  try {
+    const opened = await fixture.call('POST', { op: 'open', key: 'bastion', cols: 80, rows: 24 })
+    assert.equal(opened.status, 200)
+    const id = opened.json.connection.id
+    const reading = (await fixture.stream(id)).text()
+    let expected = ''
+    for (let index = 0; index < 500; index += 1) {
+      const chunk = `chunk-${String(index).padStart(3, '0')}\n`
+      expected += chunk
+      fixture.terminals[0].output.write(chunk)
+    }
+    fixture.terminals[0].exit(0)
+    const text = await reading
+    const outputEvents = text.trim().split('\n').filter(Boolean)
+      .map((line) => JSON.parse(line))
+      .filter((event) => event.type === 'output')
+    const received = outputEvents.map((event) => event.data).join('')
+    assert.equal(received, expected)
+    assert.ok(outputEvents.length < 500, 'rapid output chunks should be coalesced')
+  } finally {
+    await fixture.cleanup()
+  }
+})
+
 test('records a connection per host and redacts password input', async () => {
   const fixture = await setup()
   try {
