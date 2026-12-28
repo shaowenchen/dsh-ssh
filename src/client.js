@@ -252,6 +252,15 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'terminal.menu': '终端操作',
       'terminal.copySelection': '复制选中内容',
       'terminal.paste': '粘贴',
+      'ask.menu': 'Ask',
+      'ask.title': 'AI 分析',
+      'ask.back': '返回终端',
+      'ask.loading': '正在打开分析会话…',
+      'ask.unavailable': '当前无法内嵌 DSH 会话',
+      'ask.failed': '打开分析会话失败：{message}',
+      'ask.quoteLabel': 'SSH 终端',
+      'ask.quoteNoOutput': '当前终端没有可引用的输出',
+      'ask.openInDsh': '在 DSH 中打开',
       'terminal.fullscreen': '全屏',
       'terminal.exitFullscreen': '退出全屏',
       'terminal.fullscreenUnavailable': '当前环境不支持全屏。',
@@ -495,6 +504,15 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'terminal.menu': 'Terminal actions',
       'terminal.copySelection': 'Copy selection',
       'terminal.paste': 'Paste',
+      'ask.menu': 'Ask',
+      'ask.title': 'AI analysis',
+      'ask.back': 'Back to terminal',
+      'ask.loading': 'Opening analysis session…',
+      'ask.unavailable': 'Embedded DSH conversation is unavailable',
+      'ask.failed': 'Could not open analysis session: {message}',
+      'ask.quoteLabel': 'SSH terminal',
+      'ask.quoteNoOutput': 'No terminal output to quote yet',
+      'ask.openInDsh': 'Open in DSH',
       'terminal.fullscreen': 'Fullscreen',
       'terminal.exitFullscreen': 'Exit fullscreen',
       'terminal.fullscreenUnavailable': 'Fullscreen is not available in this environment.',
@@ -551,6 +569,94 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         return t('error.editComplex')
       }
       return t('error.withDetail', { detail: message })
+    }
+
+    function isUnknownSessionError(error) {
+      const code = error && typeof error === 'object' ? (error.code ?? error.name ?? '') : ''
+      const message = error instanceof Error ? error.message : String(error ?? '')
+      return /unknown\s+session/i.test(message) || /unknown[-_]?session/i.test(String(code))
+    }
+
+    function insertQuoteIntoSession({ sessionsService, conversationService, sessionId, quote }) {
+      try {
+        const actx = sessionsService && typeof sessionsService.scope === 'function'
+          ? sessionsService.scope(sessionId)
+          : undefined
+        const conversation = (actx && typeof actx.get === 'function' ? actx.get('conversation') : undefined)
+          || conversationService
+        const input = actx && conversation && conversation.input && typeof conversation.input.for === 'function'
+          ? conversation.input.for(actx)
+          : undefined
+        if (input && typeof input.insertQuote === 'function' && input.insertQuote(quote.text, quote.summary)) {
+          if (typeof input.focus === 'function') {
+            try { input.focus() } catch { /* Focus is best effort. */ }
+          }
+          return { applied: true, fallback: false }
+        }
+        const binding = sessionsService && typeof sessionsService.binding === 'function'
+          ? sessionsService.binding(sessionId)
+          : undefined
+        if (binding && conversation && conversation.input
+          && typeof conversation.input.requestDraftInitialization === 'function') {
+          const result = conversation.input.requestDraftInitialization(binding, {
+            prompt: quote.fallback,
+            whenDraftExists: 'append',
+          })
+          if (result === 'applied') {
+            if (input && typeof input.focus === 'function') {
+              try { input.focus() } catch { /* Focus is best effort. */ }
+            }
+            return { applied: true, fallback: true }
+          }
+        }
+        return { applied: false, error: 'The session composer is unavailable' }
+      } catch (error) {
+        return { applied: false, error: errorMessage(error) }
+      }
+    }
+
+    function terminalRecentText(term, maxLines = 160, maxChars = 16000) {
+      try {
+        const buffer = term?.buffer?.active
+        if (!buffer) return ''
+        const end = Math.min(buffer.length, buffer.baseY + buffer.cursorY + 1)
+        const start = Math.max(0, end - maxLines)
+        const lines = []
+        for (let index = start; index < end; index += 1) {
+          const line = buffer.getLine(index)?.translateToString(true)
+          if (line !== undefined) lines.push(line)
+        }
+        let text = lines.join('\n').replace(/\s+$/g, '')
+        if (text.length > maxChars) text = `…${text.slice(-maxChars)}`
+        return text
+      } catch {
+        return ''
+      }
+    }
+
+    function buildTerminalQuote(t, connection, transcript) {
+      const endpoint = `${connection.user || 'ssh'}@${connection.hostname}${connection.port && connection.port !== 22 ? `:${connection.port}` : ''}`
+      let content = ''
+      try { content = String(transcript?.getSelection?.() || '') } catch { content = '' }
+      if (!content) {
+        try { content = String(transcript?.getRecent?.() || '') } catch { content = '' }
+      }
+      let bounded = content
+      if (bounded.length > 16000) bounded = `${bounded.slice(0, 16000)}\n…`
+      const header = `[SSH] ${connection.alias} · ${endpoint}`
+      const text = bounded ? `${header}\n${bounded}` : header
+      const fallback = text.split('\n').map((line) => `> ${line}`).join('\n')
+      const preview = bounded ? bounded.replace(/\s+/g, ' ').trim().slice(0, 500) : t('ask.quoteNoOutput')
+      return {
+        text,
+        fallback,
+        summary: {
+          label: t('ask.quoteLabel'),
+          title: connection.alias,
+          detail: endpoint,
+          body: preview || t('ask.quoteNoOutput'),
+        },
+      }
     }
 
     function formatDateTime(timestamp) {
@@ -981,6 +1087,16 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-termhost .xterm{height:100%;padding:6px}
 .dshssh-termfoot{font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a);overflow-wrap:anywhere}
 .dshssh-termhint{font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a);overflow-wrap:anywhere}
+.dshssh-askview{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
+.dshssh-askhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dshssh-asktitle{font-size:13px;font-weight:650;color:var(--dsw-alias-label-primary,#1a1a1a);overflow-wrap:anywhere}
+.dshssh-asksession{display:flex;flex-direction:column;height:max(420px,calc(100vh - 220px));height:max(420px,calc(100dvh - 220px));min-height:420px;overflow:hidden;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#fff)}
+.dshssh-asknative{display:flex;flex:1;flex-direction:column;width:100%;min-width:0;min-height:0}
+.dshssh-asknative>.dshssh-error{padding:8px 12px 0}
+.dshssh-asknative-body{display:flex;flex:1;width:100%;min-width:0;min-height:0}
+.dshssh-asknative-body>*{flex:1;min-width:0;min-height:0}
+.dshssh-askplaceholder{display:flex;flex:1;min-height:0;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--dsw-alias-label-secondary,#6b6b6b);font-size:12px}
+.dshssh-askplaceholder-inner{display:flex;flex-direction:column;align-items:center;gap:10px}
 .dshssh-spinner{width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;flex:none;opacity:.75;animation:dshssh-spin .8s linear infinite}
 .dshssh-spin{animation:dshssh-rotate .9s linear infinite}
 @keyframes dshssh-spin{to{transform:rotate(360deg)}}
@@ -1819,11 +1935,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       return t('connection.exited')
     }
 
-    function ConnectionTerminal({ connection, t, apiPost, theme, onClose, onReconnect, onRefresh }) {
+    function ConnectionTerminal({
+      connection, t, apiPost, theme, onClose, onReconnect, onRefresh, transcriptRef, onAsk,
+    }) {
       const hostRef = useRef(null)
       const viewRef = useRef(null)
       const termRef = useRef(null)
       const fitRef = useRef(null)
+      const askRef = useRef(onAsk)
       const [status, setStatus] = useState(connection.state)
       const [exitInfo, setExitInfo] = useState({ exitCode: connection.exitCode, signal: connection.signal })
       const [error, setError] = useState(null)
@@ -1831,6 +1950,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const [pasteHint, setPasteHint] = useState(false)
       const [contextMenu, setContextMenu] = useState(null)
       const [fullscreen, setFullscreen] = useState(false)
+
+      useEffect(() => {
+        askRef.current = onAsk
+      }, [onAsk])
 
       useEffect(() => {
         setStatus(connection.state)
@@ -1885,6 +2008,17 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         term.open(host)
         term.textarea?.setAttribute('aria-label', t('terminal.label', { alias: connection.alias }))
         termRef.current = term
+        let transcriptEntry = null
+        if (transcriptRef) {
+          transcriptEntry = {
+            connectionId: connection.id,
+            getSelection: () => {
+              try { return term.getSelection() } catch { return '' }
+            },
+            getRecent: () => terminalRecentText(term),
+          }
+          transcriptRef.current = transcriptEntry
+        }
         const controller = new AbortController()
         const maxInputInflight = 3
         let pendingInput = ''
@@ -2127,11 +2261,12 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           host.removeEventListener('auxclick', blockRightMouse, true)
           input.dispose()
           if (resizeTimer !== null) clearTimeout(resizeTimer)
+          if (transcriptRef && transcriptRef.current === transcriptEntry) transcriptRef.current = null
           term.dispose()
           termRef.current = null
           fitRef.current = null
         }
-      }, [connection.id, apiPost, t, onRefresh])
+      }, [connection.id, apiPost, t, onRefresh, transcriptRef])
 
       useEffect(() => {
         const term = termRef.current
@@ -2213,6 +2348,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           style: { left: `${contextMenu.x}px`, top: `${contextMenu.y}px` },
           onContextMenu: (event) => event.preventDefault(),
         },
+        h('button', {
+          type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+          onClick: () => { setContextMenu(null); askRef.current?.() },
+        }, t('ask.menu')),
+        h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
         h('button', {
           type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
           disabled: !hasSelection,
@@ -2422,7 +2562,142 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       return h('span', null, t('footer.updated', { time: formatClock(updatedAt) }))
     }
 
-    function Panel({ source, t, useTheme }) {
+    function FixedAskConversationView({ renderSlot }) {
+      return renderSlot('conversation.session', { view: 'chat' })
+    }
+
+    const ASK_CONVERSATION_SLOTS = { views: FixedAskConversationView }
+
+    function EmbeddedAskSession({
+      hostKey,
+      sessionId,
+      t,
+      sessionsService,
+      conversationService,
+      renderFactorySlot,
+      SessionProvider,
+      pendingQuote,
+      onQuoteApplied,
+      onSessionUnavailable,
+    }) {
+      const [conversationReference, setConversationReference] = useState(null)
+      const [error, setError] = useState('')
+      const quoteAppliedRef = useRef('')
+
+      useEffect(() => {
+        setConversationReference(null)
+        setError('')
+        if (!sessionId) return undefined
+        if (!sessionsService || typeof sessionsService.retain !== 'function') {
+          setError(t('ask.unavailable'))
+          return undefined
+        }
+        let disposed = false
+        let reference
+        const handleFailure = (caught) => {
+          if (disposed) return
+          if (isUnknownSessionError(caught)) {
+            setConversationReference(null)
+            if (typeof onSessionUnavailable === 'function') {
+              try { void onSessionUnavailable(hostKey, sessionId) } catch { /* Best effort. */ }
+            }
+            return
+          }
+          setError(errorMessage(caught))
+        }
+        try {
+          reference = sessionsService.retain(sessionId, {
+            source: 'dshSshAsk',
+            facets: { conversation: true },
+          })
+          if (disposed) {
+            if (reference && typeof reference.release === 'function') reference.release()
+            return undefined
+          }
+          setConversationReference({ sessionId, reference })
+          if (reference && reference.ready && typeof reference.ready.then === 'function') {
+            reference.ready.catch(handleFailure)
+          }
+        } catch (caught) {
+          handleFailure(caught)
+        }
+        return () => {
+          disposed = true
+          if (reference && typeof reference.release === 'function') reference.release()
+        }
+      }, [sessionId, sessionsService, hostKey, onSessionUnavailable, t])
+
+      useEffect(() => {
+        if (!conversationReference || !pendingQuote || pendingQuote.hostKey !== hostKey) return undefined
+        if (quoteAppliedRef.current === pendingQuote.key) return undefined
+        let cancelled = false
+        const apply = async () => {
+          try {
+            if (conversationReference.reference.ready
+              && typeof conversationReference.reference.ready.then === 'function') {
+              await conversationReference.reference.ready
+            }
+            if (cancelled) return
+            await new Promise((resolve) => setTimeout(resolve, 0))
+            if (cancelled) return
+            const result = insertQuoteIntoSession({
+              sessionsService,
+              conversationService,
+              sessionId,
+              quote: pendingQuote,
+            })
+            if (cancelled) return
+            if (!result.applied) {
+              setError(result.error || t('ask.unavailable'))
+              return
+            }
+            quoteAppliedRef.current = pendingQuote.key
+            if (typeof onQuoteApplied === 'function') onQuoteApplied(pendingQuote.key)
+          } catch (caught) {
+            if (!cancelled && !isUnknownSessionError(caught)) setError(errorMessage(caught))
+          }
+        }
+        void apply()
+        return () => { cancelled = true }
+      }, [
+        conversationReference,
+        pendingQuote,
+        hostKey,
+        sessionId,
+        sessionsService,
+        conversationService,
+        onQuoteApplied,
+        t,
+      ])
+
+      const canRenderNative = Boolean(conversationReference)
+        && typeof renderFactorySlot === 'function'
+        && typeof SessionProvider === 'function'
+      if (!canRenderNative) {
+        return h('div', { className: 'dshssh-askplaceholder' },
+          error || (!renderFactorySlot || !SessionProvider ? t('ask.unavailable') : t('ask.loading')))
+      }
+      return h('div', { className: 'dshssh-asknative' },
+        error ? h('div', { className: 'dshssh-error', role: 'alert' }, error) : null,
+        h('div', { className: 'dshssh-asknative-body' },
+          h(SessionProvider, { session: conversationReference.reference },
+            renderFactorySlot('conversation.content', {
+              variant: 'embedded',
+              phase: 'active',
+              hero: false,
+              onWorkspaceSelected: async () => {},
+            }, { slots: ASK_CONVERSATION_SLOTS }))))
+    }
+
+    function Panel({
+      source,
+      t,
+      useTheme,
+      sessionsService,
+      conversationService,
+      renderFactorySlot,
+      SessionProvider,
+    }) {
       const snapshot = useSyncExternalStore(source.subscribe, source.getSnapshot, source.getSnapshot)
       const data = snapshot.data
       const totpEntries = data.totp ?? []
@@ -2445,8 +2720,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const [statsNonce, setStatsNonce] = useState(0)
       const [summaryBusy, setSummaryBusy] = useState(false)
       const [summaryMessage, setSummaryMessage] = useState(null)
+      const [askConnectionId, setAskConnectionId] = useState(null)
+      const [askSessions, setAskSessions] = useState({})
+      const [askPendingQuote, setAskPendingQuote] = useState(null)
+      const [askBusyKey, setAskBusyKey] = useState('')
+      const [askError, setAskError] = useState(null)
       const rootRef = useRef(null)
       const confirmResolve = useRef(null)
+      const transcriptRef = useRef(null)
 
       const themeHook = typeof useTheme === 'function' ? useTheme : null
       const theme = themeHook ? themeHook((value) => value) : undefined
@@ -2504,6 +2785,22 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           setConnectionMenu(null)
         }
       }, [connectionMenu, data.connections])
+
+      useEffect(() => {
+        if (!askConnectionId || askConnectionId === selectedTab) return
+        setAskConnectionId(null)
+        setAskPendingQuote(null)
+        setAskError(null)
+      }, [selectedTab, askConnectionId])
+
+      useEffect(() => {
+        if (!askConnectionId) return
+        if (!data.connections.some((connection) => connection.id === askConnectionId)) {
+          setAskConnectionId(null)
+          setAskPendingQuote(null)
+          setAskError(null)
+        }
+      }, [askConnectionId, data.connections])
 
       useEffect(() => {
         if (!totpIds) {
@@ -2583,6 +2880,69 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           setSummaryBusy(false)
         }
       }
+
+      const ensureAskSession = useCallback(async (hostKey, fresh = false) => {
+        if (!hostKey) throw new Error('host is unavailable')
+        setAskBusyKey(hostKey)
+        setAskError(null)
+        try {
+          const payload = await source.post({
+            op: 'ensureAsk',
+            key: hostKey,
+            ...(fresh ? { fresh: true } : {}),
+          })
+          const sessionId = String(payload?.sessionId || '')
+          if (!sessionId) throw new Error('ask session is missing')
+          if (sessionsService && typeof sessionsService.refresh === 'function') {
+            try { await sessionsService.refresh() } catch { /* Retain reports an unavailable session. */ }
+          }
+          setAskSessions((previous) => ({ ...previous, [hostKey]: sessionId }))
+          return sessionId
+        } catch (error) {
+          setAskError(t('ask.failed', { message: errorMessage(error) }))
+          throw error
+        } finally {
+          setAskBusyKey((previous) => (previous === hostKey ? '' : previous))
+        }
+      }, [source, sessionsService, t])
+
+      const recoverAskSession = useCallback(async (hostKey) => {
+        try {
+          return await ensureAskSession(hostKey, true)
+        } catch {
+          return ''
+        }
+      }, [ensureAskSession])
+
+      const handleAskQuoteApplied = useCallback((key) => {
+        setAskPendingQuote((previous) => (previous && previous.key === key ? null : previous))
+      }, [])
+
+      const openAsk = (connection) => {
+        if (!connection) return
+        const transcript = transcriptRef.current && transcriptRef.current.connectionId === connection.id
+          ? transcriptRef.current
+          : null
+        const quote = buildTerminalQuote(t, connection, transcript)
+        const key = `ask:${connection.id}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`
+        try {
+          if (typeof document !== 'undefined') {
+            if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+              void document.exitFullscreen().catch(() => {})
+            } else if (document.webkitFullscreenElement && typeof document.webkitExitFullscreen === 'function') {
+              void document.webkitExitFullscreen()
+            }
+          }
+        } catch { /* Fullscreen exit is best effort. */ }
+        setSelectedTab(connection.id)
+        setAskConnectionId(connection.id)
+        setAskPendingQuote({ hostKey: connection.hostKey, key, ...quote })
+        setAskError(null)
+        if (!askSessions[connection.hostKey] && askBusyKey !== connection.hostKey) {
+          ensureAskSession(connection.hostKey).catch(() => {})
+        }
+      }
+
       const openCopy = (host) => setModal({
         type: 'hostform',
         mode: 'copy',
@@ -2947,7 +3307,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         setConnectionMenu({
           connectionId: connection.id,
           x: Math.max(8, Math.min(event.clientX, viewportWidth - 208)),
-          y: Math.max(8, Math.min(event.clientY, viewportHeight - 240)),
+          y: Math.max(8, Math.min(event.clientY, viewportHeight - 280)),
         })
       }
       const connectionTabs = hostConnections.map((connection) => {
@@ -2958,7 +3318,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           'aria-current': selectedTab === connection.id ? 'page' : undefined,
           'aria-label': `${label} — ${stateText}`,
           title: `${t('tab.connection', { alias: connection.alias })} — ${stateText}`,
-          onClick: () => setSelectedTab(connection.id),
+          onClick: () => {
+            if (askConnectionId === connection.id) {
+              setAskConnectionId(null)
+              setAskPendingQuote(null)
+              setAskError(null)
+            }
+            setSelectedTab(connection.id)
+          },
         },
         h('span', { className: 'dshssh-tabdot', 'data-state': connection.state, 'aria-hidden': 'true' }),
         h('span', { className: 'dshssh-tablabel' }, label),
@@ -2988,6 +3355,58 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const tabs = selectedConnection && h('div', {
         className: 'dshssh-tabs', role: 'group', 'aria-label': t('tab.label'),
       }, connectionTabs, addTab)
+
+      const askActive = Boolean(selectedConnection && askConnectionId === selectedConnection.id)
+      const askSessionId = selectedConnection ? askSessions[selectedConnection.hostKey] || '' : ''
+      const askBusy = Boolean(selectedConnection && askBusyKey === selectedConnection.hostKey)
+      const askBody = askSessionId
+        ? h(EmbeddedAskSession, {
+          key: `${selectedConnection.hostKey}:${askSessionId}`,
+          hostKey: selectedConnection.hostKey,
+          sessionId: askSessionId,
+          t,
+          sessionsService,
+          conversationService,
+          renderFactorySlot,
+          SessionProvider,
+          pendingQuote: askPendingQuote && askPendingQuote.hostKey === selectedConnection.hostKey
+            ? askPendingQuote
+            : null,
+          onQuoteApplied: handleAskQuoteApplied,
+          onSessionUnavailable: recoverAskSession,
+        })
+        : askBusy
+          ? h('div', { className: 'dshssh-askplaceholder' }, t('ask.loading'))
+          : h('div', { className: 'dshssh-askplaceholder' },
+            h('div', { className: 'dshssh-askplaceholder-inner' },
+              h('div', null, askError || t('ask.loading')),
+              h('button', {
+                type: 'button', className: 'dshssh-btn dshssh-btn-primary',
+                onClick: () => {
+                  if (selectedConnection) {
+                    void ensureAskSession(selectedConnection.hostKey).catch(() => {})
+                  }
+                },
+              }, t('panel.retry'))))
+      const askPane = askActive && h('div', { className: 'dshssh-askview' },
+        h('div', { className: 'dshssh-askhead' },
+          h('button', {
+            type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
+            onClick: () => {
+              setAskConnectionId(null)
+              setAskPendingQuote(null)
+              setAskError(null)
+            },
+          }, t('ask.back')),
+          h('span', { className: 'dshssh-asktitle' },
+            `${selectedConnection.alias} · ${t('ask.title')}`),
+          askSessionId && h('button', {
+            type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
+            onClick: () => source.openSession(askSessionId),
+          }, t('ask.openInDsh'))),
+        askError && askSessionId && h('div', { className: 'dshssh-error', role: 'alert' }, askError),
+        h('div', { className: 'dshssh-asksession' }, askBody)
+      )
 
       const totpBar = totpEntries.length > 0 && h('div', {
         className: 'dshssh-totpbar', role: 'group', 'aria-label': t('totp.barLabel'),
@@ -3192,6 +3611,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             },
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+              onClick: () => { closeMenu(); openAsk(menuConnection) },
+            }, t('ask.menu')),
+            h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
+            h('button', {
+              type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
               onClick: () => { closeMenu(); void closeConnection(menuConnection) },
             }, t('connection.menu.close')),
             h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
@@ -3227,16 +3651,23 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               : h(React.Fragment, null,
                 tabs,
                 selectedConnection
-                  ? h(ConnectionTerminal, {
-                    key: selectedConnection.id,
-                    connection: selectedConnection,
-                    t,
-                    apiPost: source.post,
-                    theme,
-                    onClose: (connection) => { void closeConnection(connection) },
-                    onReconnect: (connection) => { void reconnect(connection) },
-                    onRefresh: reloadConnections,
-                  })
+                  ? h(React.Fragment, null,
+                    askPane,
+                    h('div', {
+                      className: 'dshssh-termwrap',
+                      style: askActive ? { display: 'none' } : undefined,
+                    }, h(ConnectionTerminal, {
+                      key: selectedConnection.id,
+                      connection: selectedConnection,
+                      t,
+                      apiPost: source.post,
+                      theme,
+                      transcriptRef,
+                      onAsk: () => openAsk(selectedConnection),
+                      onClose: (connection) => { void closeConnection(connection) },
+                      onReconnect: (connection) => { void reconnect(connection) },
+                      onRefresh: reloadConnections,
+                    })))
                   : h(React.Fragment, null, toolbar, content)),
             footer,
             notice && h('div', { className: 'dshssh-action-error', role: 'alert' },
@@ -3259,6 +3690,16 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'dsh-ssh: dictionaries')
         const t = makeT(ctx.locale.bind(NS))
         ctx.effect(() => installStyles(), 'dsh-ssh: styles')
+
+        let sessionsService
+        let conversationService
+        try {
+          sessionsService = typeof ctx.get === 'function' ? ctx.get('sessions') : undefined
+          conversationService = typeof ctx.get === 'function' ? ctx.get('conversation') : undefined
+        } catch {
+          sessionsService = undefined
+          conversationService = undefined
+        }
 
         const source = createSshSource()
         source.openSession = (sessionId) => {
@@ -3296,7 +3737,16 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             name: 'main',
             key: PANEL_ID,
             locale: NS,
-          }, (props) => h(Panel, { ...props, t, source }))),
+            children: {
+              'dsh-ssh.ask-session': { kind: 'single', scope: 'session' },
+            },
+          }, (props) => h(Panel, {
+            ...props,
+            t,
+            source,
+            sessionsService: props.sessionsService ?? sessionsService,
+            conversationService: props.conversationService ?? conversationService,
+          }))),
           'dsh-ssh: main panel',
         )
 

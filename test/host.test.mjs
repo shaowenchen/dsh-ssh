@@ -560,6 +560,41 @@ test('computes SSH statistics and creates and reuses a summary session', async (
   }
 })
 
+test('creates and reuses one ask session per host', async () => {
+  const fixture = await setup()
+  try {
+    const opened = await fixture.call('POST', { op: 'open', key: 'web' })
+    assert.equal(opened.status, 200)
+    const first = await fixture.call('POST', { op: 'ensureAsk', key: 'web' })
+    assert.equal(first.status, 200)
+    assert.equal(first.json.sessionId, 'summary-1')
+    assert.equal(first.json.title, 'ssh-web-ask')
+    assert.equal(first.json.created, true)
+    assert.deepEqual(fixture.workspaceSessionIds, ['summary-1'])
+
+    const reused = await fixture.call('POST', { op: 'ensureAsk', key: 'web' })
+    assert.equal(reused.status, 200)
+    assert.equal(reused.json.sessionId, 'summary-1')
+    assert.equal(reused.json.created, false)
+    assert.equal(fixture.createdSessions.length, 1)
+
+    const other = await fixture.call('POST', { op: 'ensureAsk', key: 'bastion' })
+    assert.equal(other.status, 200)
+    assert.equal(other.json.sessionId, 'summary-2')
+    assert.equal(other.json.title, 'ssh-bastion-ask')
+    assert.equal(fixture.createdSessions.length, 2)
+
+    const fresh = await fixture.call('POST', { op: 'ensureAsk', key: 'web', fresh: true })
+    assert.equal(fresh.status, 200)
+    assert.equal(fresh.json.sessionId, 'summary-3')
+    assert.equal(fresh.json.created, true)
+    assert.equal(fixture.createdSessions.length, 3)
+    assert.deepEqual(fixture.workspaceSessionIds, ['summary-1', 'summary-2', 'summary-3'])
+  } finally {
+    await fixture.cleanup()
+  }
+})
+
 test('collects statistics when plugin config is omitted', async () => {
   const fixture = await setup({}, { omitConfig: true })
   try {

@@ -36,6 +36,7 @@ dsh plugin --profile web add file:/home/shaowenchen/Code/dsh-ssh
 - **对代码更友好的复制粘贴。** 有选中内容时 `Ctrl/Cmd+C` 直接复制（没有选中时 Ctrl+C 仍是中断），`Ctrl/Cmd+Shift+C`、`Ctrl+Insert` 复制，`Ctrl/Cmd+Shift+V`、`Shift+Insert` 粘贴。粘贴文本会先统一换行符，再走 xterm 的 bracketed paste 处理；大段粘贴按顺序排队发送，避免 bracketed paste 标记和多字节字符被拆散乱序。远程程序未启用 bracketed paste 时终端会给出提示（Vim 可先执行 `:set paste`）。
 - **置顶 TOTP 快捷复制。** 面板顶部有 **+TOTP**，支持直接填写 Base32 密钥或粘贴 `otpauth://totp/...` 链接。添加后项目显示在顶部置顶栏中，带名称、**复制** 按钮和移除按钮；界面不会显示验证码数字，点击 **复制** 时从 Host 获取当前验证码并写入剪贴板。密钥保存在 Host 端插件状态中，验证码也在 Host 端生成。
 - **统计页面与分析。** 面板顶部的 **统计** 按钮可打开今天、本周、本月或全部周期的概览：主机/连接/TOTP 数量、录制会话/输入行/数据量汇总、活动趋势图、按主机聚合统计和最近会话。统计页的 **分析** 会按当前选择的时间区间生成操作摘要，创建或复用标题为 `ssh-daily` 的 DSH 会话（有工作区时附属于第一个工作区），把分析请求写入该会话并打开它。
+- **在当前主机会话中 Ask AI。** 右键终端或连接标签并选择 **Ask**，会在 SSH 面板内打开该主机的 DSH 会话，每台主机复用同一个标题为 `ssh-<alias>-ask` 的会话。当前终端选中的文本（没有选区时使用最近的终端输出）会作为引用插入原生输入框，直接补充问题后发送即可。**返回终端** 会在不关闭 SSH 连接的情况下回到终端；**在 DSH 中打开** 可在主会话视图中打开同一个分析会话。
 - **通过 Agent/CLI 执行远程命令。** `ssh_manage exec`、HTTP API 和 CLI 可以对单台主机执行一条非交互命令，支持超时和输出上限；输出受 `maxOutputBytes` 限制，Agent 执行时可随请求信号取消。
 - **标签、备注和最近连接。** 通过 `dsh_ssh_plugin` 存储域按主机保存，重启后仍保留；标签和备注会显示在主机行上。存储服务不可用时回退到内存，并在页脚提示。
 - **直接在 SSH 配置里添加与移除主机。** **添加主机** 会把一个新的 `Host` 块（`HostName`、`Port`、`User`）写入本机 OpenSSH 用户配置（`~/.ssh/config` 或配置的 `configFile`），插入到第一个已有 `Host`/`Match` 块之前，使其显式配置优先，并为每个被修改的文件保留 `.dsh-ssh.bak` 备份。**移除** 会从所有声明该别名的配置文件中删除它：共享的 `Host web backup` 行会保留其他模式和选项，只有单个主机的块则整块移除，同时关闭该主机的全部连接，并删除它的插件元数据（备注、标签、计数）。支持 `Include` 文件；如果某个 Host 块自身包含 `Include` 指令，会自动拒绝修改。若更早的全局选项会覆盖新主机，添加会回滚并给出说明。
@@ -101,6 +102,7 @@ dsh plugin --profile web add file:/home/shaowenchen/Code/dsh-ssh
   - `removeTotp` `{ id }` —— 移除一个 TOTP 项目
   - `summarizePeriods` —— 创建/复用 `ssh-daily` 会话并写入今天、本周、本月总结
   - `summarizePeriod` `{ period: "today|week|month|all" }` —— 写入单个周期总结
+  - `ensureAsk` `{ key, fresh? }` —— 创建或复用该主机的 DSH Ask 会话（`ssh-<alias>-ask`），不发送提示词
   - `addHost` `{ name?, hostname, user?, port? }` —— 向本机 SSH 配置写入 Host 块
   - `cloneHost` `{ key, name?, hostname, user?, port? }` —— 复制一个 Host 块生成新 Host 块
   - `updateHost` `{ key, name?, hostname, user?, port? }` —— 原地更新已有 Host 块
