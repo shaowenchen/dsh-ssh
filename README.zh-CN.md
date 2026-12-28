@@ -108,7 +108,7 @@ dsh plugin --profile web add file:/home/shaowenchen/Code/dsh-ssh
   - `test` `{ key }`
   - `exec` `{ key, command, timeoutSec? }`
   - `open` `{ key, cols?, rows? }` —— 启动插件级连接并返回 `{ connection, snapshot }`
-  - `connection.write` `{ id, data }`
+  - `connection.write` `{ id, data, session?, sessionOrder?, seq? }` —— 可选的排序元数据，让浏览器并发写入按顺序生效
   - `connection.resize` `{ id, cols, rows }`
   - `connection.close` `{ id }`
   - `connection.closeHost` `{ key }` —— 关闭某台主机的全部连接

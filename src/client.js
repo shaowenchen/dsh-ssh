@@ -1786,6 +1786,16 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       return chunks.length > 0 ? chunks : ['']
     }
 
+    let inputSessionOrder = 0
+    function nextInputSession() {
+      const now = Date.now() * 1000
+      inputSessionOrder = Math.max(now, inputSessionOrder + 1)
+      return {
+        id: `${inputSessionOrder.toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+        order: inputSessionOrder,
+      }
+    }
+
     function readXtermTheme(element) {
       const style = getComputedStyle(element)
       const background = style.backgroundColor && style.backgroundColor !== 'rgba(0, 0, 0, 0)'
@@ -1876,43 +1886,61 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         term.textarea?.setAttribute('aria-label', t('terminal.label', { alias: connection.alias }))
         termRef.current = term
         const controller = new AbortController()
+        const maxInputInflight = 3
         let pendingInput = ''
+        let inputChunks = []
         let inputScheduled = false
-        let inputSending = false
+        let inputInflight = 0
+        let inputSeq = 0
+        let inputSession = nextInputSession()
         let resizeTimer = null
         let lastCols = connection.cols
         let lastRows = connection.rows
         let ended = false
 
+        function dispatchInputChunk(chunk) {
+          const session = inputSession
+          const seq = inputSeq
+          inputSeq += 1
+          inputInflight += 1
+          void apiPost({
+            op: 'connection.write',
+            id: connection.id,
+            data: chunk,
+            session: session.id,
+            sessionOrder: session.order,
+            seq,
+          }).catch((failure) => {
+            if (!controller.signal.aborted) setError(errorMessage(failure))
+            if (inputSession === session) {
+              inputSession = nextInputSession()
+              inputSeq = 0
+            }
+          }).finally(() => {
+            inputInflight -= 1
+            pumpInput()
+          })
+        }
+        function pumpInput() {
+          while (inputInflight < maxInputInflight) {
+            if (inputChunks.length === 0) {
+              if (!pendingInput) break
+              const data = pendingInput
+              pendingInput = ''
+              inputChunks = splitTerminalInput(data)
+            }
+            const chunk = inputChunks.shift()
+            if (!chunk) continue
+            dispatchInputChunk(chunk)
+          }
+        }
         function scheduleInputFlush() {
-          if (inputScheduled || inputSending) return
+          if (inputScheduled) return
           inputScheduled = true
           queueMicrotask(() => {
             inputScheduled = false
-            void flushInput()
+            pumpInput()
           })
-        }
-        async function flushInput() {
-          if (inputSending) return
-          inputSending = true
-          try {
-            while (pendingInput) {
-              const data = pendingInput
-              pendingInput = ''
-              for (const chunk of splitTerminalInput(data)) {
-                try {
-                  await apiPost({ op: 'connection.write', id: connection.id, data: chunk })
-                } catch (failure) {
-                  pendingInput = ''
-                  if (!controller.signal.aborted) setError(errorMessage(failure))
-                  return
-                }
-              }
-            }
-          } finally {
-            inputSending = false
-          }
-          if (pendingInput && !controller.signal.aborted) scheduleInputFlush()
         }
         const input = term.onData((data) => {
           pendingInput += data

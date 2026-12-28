@@ -433,6 +433,46 @@ test('coalesces rapid output frames without losing or reordering terminal data',
   }
 })
 
+test('orders concurrent connection writes by session sequence', async () => {
+  const fixture = await setup()
+  try {
+    const opened = await fixture.call('POST', { op: 'open', key: 'bastion', cols: 80, rows: 24 })
+    assert.equal(opened.status, 200)
+    const id = opened.json.connection.id
+    const results = await Promise.all([2, 0, 1].map((seq) => fixture.call('POST', {
+      op: 'connection.write',
+      id,
+      data: `part-${seq}`,
+      session: 'session-a',
+      sessionOrder: 1000,
+      seq,
+    })))
+    assert.ok(results.every((result) => result.status === 200))
+    assert.deepEqual(fixture.terminals[0].writes, ['part-0', 'part-1', 'part-2'])
+
+    await fixture.call('POST', {
+      op: 'connection.write',
+      id,
+      data: 'new',
+      session: 'session-b',
+      sessionOrder: 2000,
+      seq: 0,
+    })
+    const stale = await fixture.call('POST', {
+      op: 'connection.write',
+      id,
+      data: 'old',
+      session: 'session-a',
+      sessionOrder: 1000,
+      seq: 3,
+    })
+    assert.equal(stale.status, 200)
+    assert.deepEqual(fixture.terminals[0].writes, ['part-0', 'part-1', 'part-2', 'new'])
+  } finally {
+    await fixture.cleanup()
+  }
+})
+
 test('records a connection per host and redacts password input', async () => {
   const fixture = await setup()
   try {

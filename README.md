@@ -108,7 +108,7 @@ The authenticated route is `/api/dsh.ssh`.
   - `test` `{ key }`
   - `exec` `{ key, command, timeoutSec? }`
   - `open` `{ key, cols?, rows? }` — starts a plugin-level connection and returns `{ connection, snapshot }`
-  - `connection.write` `{ id, data }`
+  - `connection.write` `{ id, data, session?, sessionOrder?, seq? }` — ordering metadata lets concurrent browser writes be applied in order
   - `connection.resize` `{ id, cols, rows }`
   - `connection.close` `{ id }`
   - `connection.closeHost` `{ key }` — close all connections for one host
