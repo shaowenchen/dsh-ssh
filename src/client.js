@@ -249,7 +249,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'connection.exitedHint': '连接已结束，可关闭此标签或重新连接。',
       'connection.status': '连接状态',
       'terminal.label': 'SSH 终端 {alias}',
-      'terminal.pasteUnavailable': '无法读取剪贴板，请使用浏览器右键粘贴。',
+      'terminal.menu': '终端操作',
+      'terminal.copySelection': '复制选中内容',
+      'terminal.paste': '粘贴',
+      'terminal.pasteUnavailable': '无法读取剪贴板，请使用 Ctrl+V 粘贴。',
       'host.openTab': '打开标签',
       'host.open': '打开',
       'host.closeConnection': '关闭连接',
@@ -486,7 +489,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'connection.exitedHint': 'The connection ended. Close this tab or reconnect.',
       'connection.status': 'Connection state',
       'terminal.label': 'SSH terminal {alias}',
-      'terminal.pasteUnavailable': 'Cannot read the clipboard; use the browser context menu to paste.',
+      'terminal.menu': 'Terminal actions',
+      'terminal.copySelection': 'Copy selection',
+      'terminal.paste': 'Paste',
+      'terminal.pasteUnavailable': 'Cannot read the clipboard; use Ctrl+V to paste.',
       'host.openTab': 'Open tab',
       'host.open': 'Open',
       'host.closeConnection': 'Close connection',
@@ -593,15 +599,22 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         /* Fall through to the legacy selection path. */
       }
       if (typeof document === 'undefined') throw new Error('copy unavailable')
+      const previous = document.activeElement
       const area = document.createElement('textarea')
       area.value = text
       area.setAttribute('readonly', '')
       area.style.position = 'fixed'
       area.style.opacity = '0'
+      area.style.pointerEvents = 'none'
       document.body.appendChild(area)
+      area.focus()
       area.select()
+      try { area.setSelectionRange(0, area.value.length) } catch { /* Best-effort selection. */ }
       const ok = typeof document.execCommand === 'function' ? document.execCommand('copy') : false
       if (area.parentNode) area.parentNode.removeChild(area)
+      try {
+        if (previous && typeof previous.focus === 'function') previous.focus()
+      } catch { /* Focus restoration is best-effort. */ }
       if (!ok) throw new Error('copy unavailable')
     }
 
@@ -1770,6 +1783,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const [error, setError] = useState(null)
       const [truncated, setTruncated] = useState(false)
       const [pasteHint, setPasteHint] = useState(false)
+      const [contextMenu, setContextMenu] = useState(null)
 
       useEffect(() => {
         setStatus(connection.state)
@@ -1781,6 +1795,15 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         const timer = setTimeout(() => setPasteHint(false), 12000)
         return () => clearTimeout(timer)
       }, [pasteHint])
+
+      useEffect(() => {
+        if (!contextMenu) return undefined
+        const onKey = (event) => {
+          if (event.key === 'Escape') setContextMenu(null)
+        }
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+      }, [contextMenu])
 
       useEffect(() => {
         const host = hostRef.current
@@ -1847,34 +1870,31 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           if (typeof text === 'string') notePasteMode(normalizeClipboardText(text))
         }
         host.addEventListener('paste', observePaste, true)
+        const openTerminalMenu = (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1280
+          const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800
+          setContextMenu({
+            x: Math.max(8, Math.min(event.clientX, viewportWidth - 220)),
+            y: Math.max(8, Math.min(event.clientY, viewportHeight - 140)),
+          })
+          try { term.focus() } catch { /* Focus is best-effort. */ }
+        }
+        host.addEventListener('contextmenu', openTerminalMenu, true)
+        const blockRightMouse = (event) => {
+          if (event.button === 2) event.stopPropagation()
+        }
+        host.addEventListener('mousedown', blockRightMouse, true)
+        host.addEventListener('mouseup', blockRightMouse, true)
+        host.addEventListener('auxclick', blockRightMouse, true)
         const copySelection = () => {
           const selection = term.getSelection()
           if (!selection) return
-          let copied = false
-          if (typeof document !== 'undefined') {
-            const area = document.createElement('textarea')
-            area.value = selection
-            area.setAttribute('readonly', '')
-            area.style.position = 'fixed'
-            area.style.opacity = '0'
-            area.style.pointerEvents = 'none'
-            const previous = document.activeElement
-            document.body.appendChild(area)
-            area.select()
-            try {
-              copied = typeof document.execCommand === 'function' ? document.execCommand('copy') : false
-            } catch {
-              copied = false
-            }
-            if (area.parentNode) area.parentNode.removeChild(area)
-            try {
-              if (previous && typeof previous.focus === 'function') previous.focus()
-              else term.focus()
-            } catch {
-              /* Focus restoration is best-effort. */
-            }
-          }
-          if (!copied) void copyText(selection).catch(() => setError(t('action.copyFailed')))
+          void copyText(selection).catch(() => setError(t('action.copyFailed')))
+            .finally(() => {
+              try { term.focus() } catch { /* Focus restoration is best-effort. */ }
+            })
         }
         term.attachCustomKeyEventHandler((event) => {
           if (event.type !== 'keydown') return true
@@ -1887,6 +1907,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           if (modifier && !event.altKey && (code === 'KeyC' || key === 'c')) {
             if (event.shiftKey || event.metaKey || term.hasSelection()) {
               event.preventDefault()
+              event.stopPropagation()
               copySelection()
               return false
             }
@@ -1894,6 +1915,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           }
           if (event.ctrlKey && !event.shiftKey && (code === 'Insert' || key === 'insert')) {
             event.preventDefault()
+            event.stopPropagation()
             copySelection()
             return false
           }
@@ -2001,6 +2023,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           controller.abort()
           observer.disconnect()
           host.removeEventListener('paste', observePaste, true)
+          host.removeEventListener('contextmenu', openTerminalMenu, true)
+          host.removeEventListener('mousedown', blockRightMouse, true)
+          host.removeEventListener('mouseup', blockRightMouse, true)
+          host.removeEventListener('auxclick', blockRightMouse, true)
           input.dispose()
           if (inputTimer !== null) {
             clearTimeout(inputTimer)
@@ -2033,8 +2059,65 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           ? t('connection.exitCode', { code: exitInfo.exitCode })
           : exitInfo.signal ? t('connection.signal', { signal: exitInfo.signal }) : null
       const canReconnect = status !== 'running' && status !== 'closed'
+      const hasSelection = termRef.current?.hasSelection?.() ?? false
+      const copyMenuSelection = () => {
+        const term = termRef.current
+        const selection = term?.getSelection?.() ?? ''
+        setContextMenu(null)
+        if (!selection) return
+        void copyText(selection)
+          .catch(() => setError(t('action.copyFailed')))
+          .finally(() => {
+            try { term?.focus() } catch { /* Focus restoration is best-effort. */ }
+          })
+      }
+      const pasteMenuClipboard = async () => {
+        setContextMenu(null)
+        try {
+          if (typeof navigator === 'undefined' || !navigator.clipboard
+            || typeof navigator.clipboard.readText !== 'function') {
+            throw new Error('clipboard unavailable')
+          }
+          const text = await navigator.clipboard.readText()
+          const term = termRef.current
+          if (!text || !term) return
+          const normalized = normalizeClipboardText(text)
+          let bracketed = false
+          try { bracketed = term.modes?.bracketedPasteMode === true } catch { bracketed = false }
+          if (normalized.includes('\n') && !bracketed) setPasteHint(true)
+          term.paste(normalized)
+          term.focus()
+        } catch {
+          setError(t('terminal.pasteUnavailable'))
+        }
+      }
+      const terminalMenuNode = contextMenu && h(React.Fragment, null,
+        h('div', {
+          className: 'dshssh-menubackdrop',
+          onMouseDown: () => setContextMenu(null),
+          onContextMenu: (event) => {
+            event.preventDefault()
+            setContextMenu(null)
+          },
+        }),
+        h('div', {
+          className: 'dshssh-menu', role: 'menu',
+          'aria-label': t('terminal.menu'),
+          style: { left: `${contextMenu.x}px`, top: `${contextMenu.y}px` },
+          onContextMenu: (event) => event.preventDefault(),
+        },
+        h('button', {
+          type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+          disabled: !hasSelection,
+          onClick: copyMenuSelection,
+        }, t('terminal.copySelection')),
+        h('button', {
+          type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+          onClick: () => { void pasteMenuClipboard() },
+        }, t('terminal.paste'))))
 
-      return h('div', { className: 'dshssh-termview' },
+      return h(React.Fragment, null,
+        h('div', { className: 'dshssh-termview' },
         h('div', { className: 'dshssh-termhead' },
           h('div', { className: 'dshssh-termmeta' },
             h('span', { className: 'dshssh-termalias' }, connection.alias),
@@ -2064,7 +2147,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           'aria-label': t('terminal.label', { alias: connection.alias }),
         }),
         detail && h('div', { className: 'dshssh-termfoot' }, detail),
-        canReconnect && h('div', { className: 'dshssh-termhint' }, t('connection.exitedHint')))
+        canReconnect && h('div', { className: 'dshssh-termhint' }, t('connection.exitedHint'))),
+        terminalMenuNode)
     }
 
     function SshStatsPage({
