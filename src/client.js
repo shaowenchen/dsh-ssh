@@ -19,6 +19,55 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
     const API = 'api/dsh.ssh'
     const STYLE_ID = 'dsh-ssh-style'
 
+    const TOOLTIPS = Object.freeze({
+      backToList: 'Back to list',
+      refresh: 'Refresh',
+      stats: 'Statistics',
+      addTotp: 'Add TOTP',
+      addHost: 'Add host',
+      connect: 'Connect',
+      open: 'Open',
+      connecting: 'Connecting…',
+      closeAll: 'Close all connections',
+      duplicate: 'Duplicate host',
+      edit: 'Edit host',
+      remove: 'Remove host',
+      reconnect: 'Reconnect',
+      closeCurrent: 'Close current connection',
+      closeConnection: 'Close connection',
+      close: 'Close',
+      addConnection: 'New connection',
+      copyCode: 'Copy code',
+      removeTotp: 'Remove TOTP',
+      clearSearch: 'Clear search',
+      retry: 'Retry',
+      refreshStats: 'Refresh statistics',
+      summary: 'Summary',
+      today: 'Today',
+      week: 'This week',
+      month: 'This month',
+      all: 'All',
+      sessions: 'Sessions',
+      inputLines: 'Input lines',
+      closeCurrentTab: 'Close current connection',
+      closeLeft: 'Close all to the left',
+      closeRight: 'Close all to the right',
+      closeOthers: 'Close other connections',
+      closeAllConnections: 'Close all connections',
+      menuLabel: 'Connection tab actions',
+      cancel: 'Cancel',
+      save: 'Save',
+      saveConnect: 'Save and connect',
+      confirm: 'Confirm',
+    })
+
+    const CONNECTION_STATE_EN = Object.freeze({
+      running: 'Running',
+      exited: 'Disconnected',
+      failed: 'Failed',
+      closed: 'Closed',
+    })
+
     const ZH = {
       'panel.title': 'SSH',
       'panel.subtitle': '{count} 台主机 · {config}',
@@ -62,6 +111,50 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'totp.removeConfirm': '移除 TOTP 项目“{label}”？',
       'totp.barLabel': '置顶 TOTP',
       'totp.badge': 'TOTP',
+      'stats.open': '统计',
+      'stats.title': 'SSH 统计',
+      'stats.subtitle': '录制目录：{dir}',
+      'stats.refresh': '刷新统计',
+      'stats.period.label': '统计周期',
+      'stats.period.today': '今天',
+      'stats.period.week': '本周',
+      'stats.period.month': '本月',
+      'stats.period.all': '全部',
+      'stats.loading': '正在统计…',
+      'stats.loadError': '统计失败：{message}',
+      'stats.hosts': '主机',
+      'stats.hostsSub': '配置 {config} · 手动 {adhoc}',
+      'stats.connections': '运行中连接',
+      'stats.connectionsSub': '共保留 {total} · 已结束 {exited}',
+      'stats.sessions': '录制会话',
+      'stats.sessionsSub': '活跃主机 {hosts} · 输入行 {input}',
+      'stats.bytes': '录制数据',
+      'stats.bytesSub': '累计时长 {duration}',
+      'stats.totp': 'TOTP 项目',
+      'stats.totpSub': '置顶验证码',
+      'stats.trend.title': '趋势 · {period}',
+      'stats.trend.empty': '这个周期还没有录制数据',
+      'stats.chart.sessions': '会话',
+      'stats.chart.inputLines': '输入行',
+      'stats.chart.label': '按{unit}统计的操作趋势',
+      'stats.chart.unit.hour': '小时',
+      'stats.chart.unit.day': '天',
+      'stats.hostsTable.title': '主机统计',
+      'stats.hostsTable.host': '主机',
+      'stats.hostsTable.sessions': '会话',
+      'stats.hostsTable.inputLines': '输入行',
+      'stats.hostsTable.bytes': '录制大小',
+      'stats.hostsTable.duration': '时长',
+      'stats.hostsTable.last': '最近活动',
+      'stats.hostsTable.running': '{count} 运行中',
+      'stats.recent.title': '最近会话',
+      'stats.recent.meta': '{duration} · {input} 行输入',
+      'stats.empty': '还没有录制记录',
+      'stats.summary.button': '总结',
+      'stats.summary.working': '总结中…',
+      'stats.summary.hint': '总结今天、本周、本月的 SSH 操作并写入 ssh-daily 会话',
+      'stats.summary.failed': '无法生成总结：{message}',
+      'stats.summary.created': '已生成总结会话：{sessionId}',
       'host.connect': '连接',
       'host.connecting': '连接中…',
       'host.test': '测试',
@@ -253,6 +346,50 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'totp.removeConfirm': 'Remove TOTP entry "{label}"?',
       'totp.barLabel': 'Pinned TOTP',
       'totp.badge': 'TOTP',
+      'stats.open': 'Stats',
+      'stats.title': 'SSH statistics',
+      'stats.subtitle': 'Recordings: {dir}',
+      'stats.refresh': 'Refresh stats',
+      'stats.period.label': 'Period',
+      'stats.period.today': 'Today',
+      'stats.period.week': 'This week',
+      'stats.period.month': 'This month',
+      'stats.period.all': 'All',
+      'stats.loading': 'Loading statistics…',
+      'stats.loadError': 'Could not load statistics: {message}',
+      'stats.hosts': 'Hosts',
+      'stats.hostsSub': 'Config {config} · manual {adhoc}',
+      'stats.connections': 'Running connections',
+      'stats.connectionsSub': '{total} retained · {exited} ended',
+      'stats.sessions': 'Recorded sessions',
+      'stats.sessionsSub': '{hosts} active hosts · {input} input lines',
+      'stats.bytes': 'Recorded size',
+      'stats.bytesSub': 'Total duration {duration}',
+      'stats.totp': 'TOTP entries',
+      'stats.totpSub': 'Pinned codes',
+      'stats.trend.title': 'Trend · {period}',
+      'stats.trend.empty': 'No recorded data for this period',
+      'stats.chart.sessions': 'Sessions',
+      'stats.chart.inputLines': 'Input lines',
+      'stats.chart.label': 'Activity trend by {unit}',
+      'stats.chart.unit.hour': 'hour',
+      'stats.chart.unit.day': 'day',
+      'stats.hostsTable.title': 'Hosts',
+      'stats.hostsTable.host': 'Host',
+      'stats.hostsTable.sessions': 'Sessions',
+      'stats.hostsTable.inputLines': 'Input lines',
+      'stats.hostsTable.bytes': 'Recorded',
+      'stats.hostsTable.duration': 'Duration',
+      'stats.hostsTable.last': 'Last activity',
+      'stats.hostsTable.running': '{count} running',
+      'stats.recent.title': 'Recent sessions',
+      'stats.recent.meta': '{duration} · {input} input lines',
+      'stats.empty': 'No recordings yet',
+      'stats.summary.button': 'Summary',
+      'stats.summary.working': 'Summarizing…',
+      'stats.summary.hint': 'Summarize today, this week, and this month SSH activity into the ssh-daily session',
+      'stats.summary.failed': 'Could not generate summary: {message}',
+      'stats.summary.created': 'Summary session created: {sessionId}',
       'host.connect': 'Connect',
       'host.connecting': 'Connecting…',
       'host.test': 'Test',
@@ -467,6 +604,30 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
     }
 
+    function formatBytes(value) {
+      const number = Number(value)
+      if (!Number.isFinite(number) || number <= 0) return '0 B'
+      const units = ['B', 'KB', 'MB', 'GB', 'TB']
+      let size = number
+      let index = 0
+      while (size >= 1024 && index < units.length - 1) {
+        size /= 1024
+        index += 1
+      }
+      const digits = index === 0 ? 0 : size >= 100 ? 0 : size >= 10 ? 1 : 2
+      return `${size.toFixed(digits)} ${units[index]}`
+    }
+
+    function formatDurationMs(value) {
+      const totalSeconds = Math.max(0, Math.round(Number(value) / 1000))
+      const hours = Math.floor(totalSeconds / 3600)
+      const minutes = Math.floor((totalSeconds % 3600) / 60)
+      const seconds = totalSeconds % 60
+      if (hours > 0) return `${hours}h ${minutes}m`
+      if (minutes > 0) return `${minutes}m ${seconds}s`
+      return `${seconds}s`
+    }
+
     async function copyText(text) {
       try {
         if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
@@ -563,6 +724,95 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         h('path', { d: 'm15 8 3 3' }))
     }
 
+    function IconChart({ size = 15 }) {
+      return h(Icon, { size },
+        h('path', { d: 'M4 20V10' }),
+        h('path', { d: 'M10 20V4' }),
+        h('path', { d: 'M16 20v-6' }),
+        h('path', { d: 'M21 20V8' }))
+    }
+
+    function IconSummary({ size = 15 }) {
+      return h(Icon, { size },
+        h('path', { d: 'M6 3h9l3 3v15H6z' }),
+        h('path', { d: 'M15 3v4h3' }),
+        h('path', { d: 'M9 11h6M9 15h6M9 19h4' }))
+    }
+
+    function IconServer({ size = 15 }) {
+      return h(Icon, { size },
+        h('rect', { x: 4, y: 5, width: 16, height: 6, rx: 2 }),
+        h('rect', { x: 4, y: 13, width: 16, height: 6, rx: 2 }),
+        h('path', { d: 'M8 8h.01M8 16h.01' }))
+    }
+
+    function IconPulse({ size = 15 }) {
+      return h(Icon, { size },
+        h('path', { d: 'M3 12h4l2-6 4 12 2-6h6' }))
+    }
+
+    function IconHistory({ size = 15 }) {
+      return h(Icon, { size },
+        h('path', { d: 'M3 12a9 9 0 1 0 3-6.7' }),
+        h('path', { d: 'M3 4v5h5' }),
+        h('path', { d: 'M12 7v5l3 2' }))
+    }
+
+    function IconDatabase({ size = 15 }) {
+      return h(Icon, { size },
+        h('ellipse', { cx: 12, cy: 5, rx: 7, ry: 3 }),
+        h('path', { d: 'M5 5v7c0 1.7 3.1 3 7 3s7-1.3 7-3V5' }),
+        h('path', { d: 'M5 12v7c0 1.7 3.1 3 7 3s7-1.3 7-3v-7' }))
+    }
+
+    function IconToday({ size = 15 }) {
+      return h(Icon, { size },
+        h('circle', { cx: 12, cy: 12, r: 4 }),
+        h('path', { d: 'M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4' }))
+    }
+
+    function IconWeek({ size = 15 }) {
+      return h(Icon, { size },
+        h('rect', { x: 3, y: 5, width: 18, height: 16, rx: 2 }),
+        h('path', { d: 'M3 10h18M8 3v4M16 3v4' }),
+        h('path', { d: 'M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2M15 17h2' }))
+    }
+
+    function IconMonth({ size = 15 }) {
+      return h(Icon, { size },
+        h('rect', { x: 3, y: 5, width: 18, height: 16, rx: 2 }),
+        h('path', { d: 'M3 10h18M8 3v4M16 3v4' }),
+        h('path', { d: 'M7 14h2M12 14h2M17 14h.5M7 17h2M12 17h2M17 17h.5' }))
+    }
+
+    function IconAll({ size = 15 }) {
+      return h(Icon, { size },
+        h('path', { d: 'M12 3 3 8l9 5 9-5-9-5Z' }),
+        h('path', { d: 'm3 12 9 5 9-5' }),
+        h('path', { d: 'm3 16 9 5 9-5' }))
+    }
+
+    function IconCloseLeft({ size = 14 }) {
+      return h(Icon, { size },
+        h('path', { d: 'm9 7-5 5 5 5' }),
+        h('path', { d: 'M4 12h9' }),
+        h('path', { d: 'm16 9 5 6M21 9l-5 6' }))
+    }
+
+    function IconCloseRight({ size = 14 }) {
+      return h(Icon, { size },
+        h('path', { d: 'm15 7 5 5-5 5' }),
+        h('path', { d: 'M20 12h-9' }),
+        h('path', { d: 'm8 9-5 6M3 9l5 6' }))
+    }
+
+    function IconCloseOthers({ size = 14 }) {
+      return h(Icon, { size },
+        h('rect', { x: 8, y: 3, width: 12, height: 12, rx: 2 }),
+        h('rect', { x: 4, y: 8, width: 12, height: 12, rx: 2 }),
+        h('path', { d: 'm9 12 5 5m0-5-5 5' }))
+    }
+
     function IconEdit({ size = 13 }) {
       return h(Icon, { size },
         h('path', { d: 'M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3Z' }),
@@ -598,7 +848,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-btn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2,#f5f5f5);color:var(--dsw-alias-label-primary,#1a1a1a);border-color:var(--dsw-alias-border-l2,#d0d0d0)}
 .dshssh-btn[data-active="true"]{border-color:var(--dsw-alias-brand-primary,#4d6bfe);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 8%,transparent);color:var(--dsw-alias-brand-primary,#4d6bfe)}
 .dshssh-btn:disabled{opacity:.55;cursor:default}
-.dshssh-btn:focus-visible,.dshssh-chip:focus-visible,.dshssh-iconbtn:focus-visible,.dshssh-aliasbtn:focus-visible,.dshssh-searchclear:focus-visible,.dshssh-tabmain:focus-visible,.dshssh-tab-hosts:focus-visible,.dshssh-tabclose:focus-visible,.dshssh-tab-add:focus-visible,.dshssh-menuitem:focus-visible,.dshssh-toast-close:focus-visible,.dshssh-actionbtn:focus-visible,.dshssh-totpcopy:focus-visible,.dshssh-totpremove:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4d6bfe);outline-offset:2px}
+.dshssh-btn:focus-visible,.dshssh-chip:focus-visible,.dshssh-iconbtn:focus-visible,.dshssh-aliasbtn:focus-visible,.dshssh-searchclear:focus-visible,.dshssh-tabmain:focus-visible,.dshssh-tab-hosts:focus-visible,.dshssh-tabclose:focus-visible,.dshssh-tab-add:focus-visible,.dshssh-menuitem:focus-visible,.dshssh-toast-close:focus-visible,.dshssh-actionbtn:focus-visible,.dshssh-totpcopy:focus-visible,.dshssh-totpremove:focus-visible,.dshssh-segbtn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4d6bfe);outline-offset:2px}
 .dshssh-btn-primary{border-color:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary,#4d6bfe));background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary,#4d6bfe));color:var(--dsw-alias-label-primary-foreground,#fff)}
 .dshssh-btn-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover,var(--dsw-alias-brand-primary,#4d6bfe));color:var(--dsw-alias-label-primary-foreground,#fff)}
 .dshssh-btn-danger{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 55%,var(--dsw-alias-border-l1,#e2e2e2));color:var(--dsw-alias-state-error-primary,#e5484d)}
@@ -606,6 +856,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-btn-sm{height:30px;padding:0 10px;border-radius:9px;font-size:12px}
 .dshssh-btn-ghost{border-color:transparent;background:transparent}
 .dshssh-btn-ghost:hover:not(:disabled){border-color:transparent;background:var(--dsw-alias-bg-layer-2,#f0f1f3);color:var(--dsw-alias-label-primary,#1a1a1a)}
+.dshssh-icon-action{width:34px;padding:0}
+.dshssh-btn-sm.dshssh-icon-action{width:30px;padding:0}
 .dshssh-iconbtn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);cursor:pointer;flex:none;transition:background .15s ease,color .15s ease}
 .dshssh-iconbtn:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3);color:var(--dsw-alias-label-primary,#1a1a1a)}
 .dshssh-warnings{border:1px solid color-mix(in srgb,var(--dsw-alias-state-warn-primary,#d97706) 35%,var(--dsw-alias-border-l1,#e6e6e6));background:color-mix(in srgb,var(--dsw-alias-state-warn-primary,#d97706) 6%,var(--dsw-alias-bg-layer-1,#fff));border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:4px}
@@ -640,7 +892,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-note{font-size:12.5px;color:var(--dsw-alias-label-secondary,#6b6b6b);white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .dshssh-actions{display:flex;align-items:center;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}
 .dshssh-actiongroup{display:inline-flex;align-items:center;gap:2px;flex-wrap:wrap;padding:2px;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:11px;background:var(--dsw-alias-bg-layer-2,#f2f3f5)}
-.dshssh-actionbtn{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);font:inherit;font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
+.dshssh-actionbtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:26px;height:26px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);font:inherit;font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .15s ease,color .15s ease,box-shadow .15s ease}
 .dshssh-actionbtn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1a1a1a);box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .dshssh-actionbtn:disabled{opacity:.5;cursor:default}
 .dshssh-actionbtn[data-tone="danger"]{color:var(--dsw-alias-state-error-primary,#e5484d)}
@@ -688,10 +940,59 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-totpitem{display:inline-flex;align-items:center;gap:6px;min-width:0;height:30px;padding:0 4px 0 9px;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:999px;background:var(--dsw-alias-bg-layer-1,#fff)}
 .dshssh-totpbadge{flex:none;padding:2px 4px;border-radius:4px;background:var(--dsw-alias-bg-layer-2,#f0f1f3);color:var(--dsw-alias-label-tertiary,#8a8a8a);font-size:9px;font-weight:700;line-height:1;letter-spacing:.06em}
 .dshssh-totplabel{min-width:0;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-primary,#1a1a1a);font-size:12px;font-weight:550}
-.dshssh-totpcopy{display:inline-flex;align-items:center;gap:4px;flex:none;height:24px;padding:0 7px;border:0;border-radius:999px;background:transparent;color:var(--dsw-alias-brand-primary,#4d6bfe);font:inherit;font-size:11.5px;font-weight:550;cursor:pointer}
+.dshssh-totpcopy{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--dsw-alias-brand-primary,#4d6bfe);cursor:pointer}
 .dshssh-totpcopy:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 10%,transparent)}
 .dshssh-totpremove{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--dsw-alias-label-tertiary,#8a8a8a);cursor:pointer}
 .dshssh-totpremove:hover{background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 10%,transparent);color:var(--dsw-alias-state-error-primary,#e5484d)}
+.dshssh-stats{display:flex;flex-direction:column;gap:14px;min-width:0}
+.dshssh-stats-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dshssh-stats-heading{min-width:0}
+.dshssh-stats-titlewrap{display:flex;align-items:center;gap:8px}
+.dshssh-stats-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;border-radius:9px;background:var(--dsw-alias-bg-layer-2,#f2f3f5);color:var(--dsw-alias-label-secondary,#6b6b6b)}
+.dshssh-stats-title{margin:0;font-size:16px;font-weight:650;color:var(--dsw-alias-label-primary,#1a1a1a)}
+.dshssh-stats-sub{margin-top:3px;font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a);overflow-wrap:anywhere}
+.dshssh-stats-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dshssh-segmented{display:inline-flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:9px;background:var(--dsw-alias-bg-layer-2,#f2f3f5)}
+.dshssh-segbtn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);font:inherit;font-size:11.5px;font-weight:500;cursor:pointer}
+.dshssh-segbtn:hover{color:var(--dsw-alias-label-primary,#1a1a1a)}
+.dshssh-segbtn[data-active="true"]{background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1a1a1a);box-shadow:0 1px 2px rgba(0,0,0,.07)}
+.dshssh-stats-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.dshssh-statcard{min-width:0;padding:12px;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#fff);transition:border-color .15s ease,box-shadow .15s ease}
+.dshssh-statcard:hover{border-color:var(--dsw-alias-border-l2,#d0d0d0);box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.dshssh-statcard-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dshssh-statcard-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:7px;background:var(--dsw-alias-bg-layer-2,#f2f3f5);color:var(--dsw-alias-label-secondary,#6b6b6b)}
+.dshssh-statcard-label{font-size:11px;color:var(--dsw-alias-label-tertiary,#8a8a8a)}
+.dshssh-statcard-value{margin-top:5px;font-size:22px;font-weight:700;line-height:1.15;color:var(--dsw-alias-label-primary,#1a1a1a);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.dshssh-statcard-sub{margin-top:5px;font-size:10.5px;line-height:1.45;color:var(--dsw-alias-label-secondary,#6b6b6b)}
+.dshssh-statspanel{min-width:0;padding:14px;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:12px;background:var(--dsw-alias-bg-layer-1,#fff)}
+.dshssh-statspanel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.dshssh-statspanel-title{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12.5px;font-weight:650;color:var(--dsw-alias-label-primary,#1a1a1a)}
+.dshssh-chart{display:flex;align-items:flex-end;gap:4px;height:150px;overflow-x:auto;padding-bottom:2px}
+.dshssh-chart-col{display:flex;flex:1 1 0;min-width:8px;height:100%;flex-direction:column;align-items:stretch;justify-content:flex-end;gap:4px}
+.dshssh-chart-track{display:flex;align-items:flex-end;height:120px;border-radius:3px;background:var(--dsw-alias-bg-layer-2,#f2f3f5);overflow:hidden}
+.dshssh-chart-bar{width:100%;min-height:2px;border-radius:3px 3px 0 0;background:var(--dsw-alias-brand-primary,#4d6bfe);transition:height .2s ease}
+.dshssh-chart-label{font-size:9px;line-height:1;color:var(--dsw-alias-label-tertiary,#8a8a8a);text-align:center;white-space:nowrap}
+.dshssh-stats-tablewrap{overflow-x:auto}
+.dshssh-stats-table{min-width:680px;display:flex;flex-direction:column}
+.dshssh-stats-row{display:grid;grid-template-columns:minmax(180px,2.2fr) 70px 80px 90px 80px 120px;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid var(--dsw-alias-border-l1,#e6e6e6);font-size:12px;color:var(--dsw-alias-label-secondary,#6b6b6b);transition:background .15s ease}
+.dshssh-stats-row:not(.dshssh-stats-row-head):hover{background:var(--dsw-alias-bg-layer-2,#f2f3f5);border-radius:8px}
+.dshssh-stats-row-head{border-top:0;padding-top:0;font-size:10.5px;font-weight:600;color:var(--dsw-alias-label-tertiary,#8a8a8a);text-transform:uppercase;letter-spacing:.04em}
+.dshssh-stats-hostcell{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dshssh-stats-hostcell strong{font-size:12.5px;color:var(--dsw-alias-label-primary,#1a1a1a);overflow-wrap:anywhere}
+.dshssh-stats-hostsub{font-size:10.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a);overflow-wrap:anywhere}
+.dshssh-stats-running{align-self:flex-start;margin-top:2px;padding:1px 5px;border-radius:4px;background:color-mix(in srgb,var(--dsw-alias-state-success-primary,#2f8f46) 12%,transparent);color:var(--dsw-alias-state-success-primary,#2f8f46);font-size:9.5px;font-weight:600}
+.dshssh-reclist{display:flex;flex-direction:column}
+.dshssh-recitem{display:grid;grid-template-columns:90px minmax(80px,1fr) minmax(140px,1.5fr) minmax(80px,1fr);gap:8px;align-items:center;padding:7px 2px;border-top:1px solid var(--dsw-alias-border-l1,#e6e6e6);font-size:11.5px;color:var(--dsw-alias-label-secondary,#6b6b6b);transition:background .15s ease}
+.dshssh-recitem:hover{background:var(--dsw-alias-bg-layer-2,#f2f3f5);border-radius:8px}
+.dshssh-recitem:first-child{border-top:0}
+.dshssh-recwhen{color:var(--dsw-alias-label-tertiary,#8a8a8a);white-space:nowrap}
+.dshssh-rechost{font-weight:600;color:var(--dsw-alias-label-primary,#1a1a1a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dshssh-recmeta{color:var(--dsw-alias-label-secondary,#6b6b6b)}
+.dshssh-recfile{color:var(--dsw-alias-label-tertiary,#8a8a8a);font-family:var(--ds-font-family-code,ui-monospace,SFMono-Regular,Menlo,monospace);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dshssh-stats-loading{padding:28px;text-align:center;font-size:12px;color:var(--dsw-alias-label-tertiary,#8a8a8a);border:1px dashed var(--dsw-alias-border-l2,#d0d0d0);border-radius:12px}
+.dshssh-stats-message{padding:8px 10px;border-radius:9px;font-size:12px;background:var(--dsw-alias-bg-layer-2,#f2f3f5);color:var(--dsw-alias-label-secondary,#6b6b6b)}
+.dshssh-stats-message[data-tone="error"]{color:var(--dsw-alias-state-error-primary,#e5484d);background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 8%,transparent)}
+.dshssh-stats-message[data-tone="success"]{color:var(--dsw-alias-state-success-primary,#2f8f46)}
 .dshssh-tabs{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;padding-bottom:8px;border-bottom:1px solid var(--dsw-alias-border-l1,#e6e6e6)}
 .dshssh-tab{display:inline-flex;align-items:center;min-width:0;max-width:260px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b)}
 .dshssh-tab:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3)}
@@ -711,8 +1012,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-tab-add{display:inline-flex;align-items:center;justify-content:center;width:30px;height:32px;flex:none;border:1px dashed var(--dsw-alias-border-l2,#d0d0d0);border-radius:9px;background:transparent;color:var(--dsw-alias-label-tertiary,#8a8a8a);cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
 .dshssh-tab-add:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3);border-color:var(--dsw-alias-brand-primary,#4d6bfe);color:var(--dsw-alias-brand-primary,#4d6bfe)}
 .dshssh-menubackdrop{position:fixed;inset:0;z-index:1090}
-.dshssh-menu{position:fixed;z-index:1100;min-width:196px;max-width:280px;padding:5px;display:flex;flex-direction:column;gap:1px;border:1px solid var(--dsw-alias-border-l2,#d0d0d0);border-radius:11px;background:var(--dsw-alias-bg-overlay,#fff);box-shadow:0 12px 34px rgba(0,0,0,.22);font-family:var(--dsw-font-family,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif);font-size:12.5px}
-.dshssh-menuitem{display:flex;align-items:center;width:100%;height:30px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);font:inherit;text-align:left;cursor:pointer;white-space:nowrap}
+.dshssh-menu{position:fixed;z-index:1100;min-width:0;padding:5px;display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--dsw-alias-border-l2,#d0d0d0);border-radius:11px;background:var(--dsw-alias-bg-overlay,#fff);box-shadow:0 12px 34px rgba(0,0,0,.22);font-family:var(--dsw-font-family,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif);font-size:12.5px}
+.dshssh-menuitem{display:flex;align-items:center;justify-content:center;width:32px;height:30px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);font:inherit;cursor:pointer}
 .dshssh-menuitem:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2,#f0f1f3);color:var(--dsw-alias-label-primary,#1a1a1a)}
 .dshssh-menuitem:disabled{opacity:.4;cursor:default}
 .dshssh-menuitem[data-tone="danger"]{color:var(--dsw-alias-state-error-primary,#e5484d)}
@@ -727,6 +1028,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-termstate::before{content:"";width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--dsw-alias-state-success-primary,#2f8f46)}
 .dshssh-termstate[data-state="exited"]::before,.dshssh-termstate[data-state="closed"]::before{background:var(--dsw-alias-label-tertiary,#8a8a8a)}
 .dshssh-termstate[data-state="failed"]::before{background:var(--dsw-alias-state-error-primary,#e5484d)}
+.dshssh-rec{display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:4px;background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 12%,transparent);color:var(--dsw-alias-state-error-primary,#e5484d);font-size:9.5px;font-weight:700;line-height:1;letter-spacing:.05em}
 .dshssh-termactions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .dshssh-termhost{width:100%;height:clamp(360px,calc(100vh - 300px),820px);min-height:300px;overflow:hidden;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:12px;background:var(--dsw-alias-bg-base,#fafafa);color:var(--dsw-alias-label-primary,#1a1a1a)}
 .dshssh-termhost .xterm{height:100%;padding:6px}
@@ -764,6 +1066,12 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-actions{width:100%;justify-content:flex-start;padding-left:0}
   .dshssh-details{padding:14px}
   .dshssh-detail-grid{grid-template-columns:minmax(96px,130px) minmax(0,1fr)}
+  .dshssh-stats-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dshssh-stats-actions{width:100%}
+  .dshssh-stats-actions .dshssh-segmented{width:100%}
+  .dshssh-stats-actions .dshssh-segbtn{flex:1}
+  .dshssh-recitem{grid-template-columns:80px minmax(0,1fr)}
+  .dshssh-recmeta,.dshssh-recfile{grid-column:2}
 }
 @media (prefers-reduced-motion: reduce){
   .dshssh-spinner,.dshssh-spin{animation:none}
@@ -842,6 +1150,23 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         throw new Error(payload?.error || `HTTP ${response.status}`)
       }
       return Array.isArray(payload.totp) ? payload.totp : []
+    }
+
+    async function fetchStats(period) {
+      const response = await fetch(`${API}?stats=${encodeURIComponent(period)}`, {
+        credentials: 'same-origin',
+        headers: { accept: 'application/json' },
+      })
+      let payload = null
+      try {
+        payload = await response.json()
+      } catch {
+        payload = null
+      }
+      if (!response.ok || !payload || payload.ok === false) {
+        throw new Error(payload?.error || `HTTP ${response.status}`)
+      }
+      return payload.stats
     }
 
     function cacheTotpEntries(entries, started = Date.now()) {
@@ -992,7 +1317,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       h('div', { className: 'dshssh-modal-head' },
         h('h2', { className: 'dshssh-modal-title' }, title),
         dismissible && h('button', {
-          type: 'button', className: 'dshssh-iconbtn', onClick: onClose, 'aria-label': closeLabel ?? title,
+          type: 'button', className: 'dshssh-iconbtn', onClick: onClose,
+          title: TOOLTIPS.close, 'aria-label': TOOLTIPS.close,
         }, h(IconClose, { size: 16 }))),
       h('div', { className: 'dshssh-modal-body' }, children)))
     }
@@ -1004,10 +1330,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         h('div', { className: 'dshssh-form' },
           h('div', { className: 'dshssh-confirm-message' }, message),
           h('div', { className: 'dshssh-form-actions' },
-            h('button', { type: 'button', className: 'dshssh-btn', onClick: onClose }, t('action.cancel')),
+            h('button', {
+              type: 'button', className: 'dshssh-btn', onClick: onClose,
+              title: TOOLTIPS.cancel,
+            }, t('action.cancel')),
             h('button', {
               type: 'button',
               className: `dshssh-btn ${tone === 'danger' ? 'dshssh-btn-danger' : 'dshssh-btn-primary'}`,
+              title: TOOLTIPS.confirm,
               onClick: onConfirm,
             }, confirmLabel ?? t('action.confirm')))))
     }
@@ -1057,8 +1387,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           })),
         h('div', { className: 'dshssh-hint' }, t('totp.hint')),
         h('div', { className: 'dshssh-form-actions' },
-          h('button', { type: 'button', className: 'dshssh-btn', onClick: onClose, disabled: busy }, t('action.cancel')),
-          h('button', { type: 'submit', className: 'dshssh-btn dshssh-btn-primary', disabled: busy }, t('action.save')))))
+          h('button', {
+            type: 'button', className: 'dshssh-btn', onClick: onClose, disabled: busy,
+            title: TOOLTIPS.cancel,
+          }, t('action.cancel')),
+          h('button', {
+            type: 'submit', className: 'dshssh-btn dshssh-btn-primary', disabled: busy,
+            title: TOOLTIPS.save,
+          }, t('action.save')))))
     }
 
     function AdhocDialog({ t, configFile, onClose, onSave, mode = 'add', initial }) {
@@ -1149,13 +1485,18 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           })),
         error && h('div', { className: 'dshssh-error', role: 'alert' }, error),
         h('div', { className: 'dshssh-form-actions' },
-          h('button', { type: 'button', className: 'dshssh-btn', onClick: onClose }, t('action.cancel')),
+          h('button', {
+            type: 'button', className: 'dshssh-btn', onClick: onClose,
+            title: TOOLTIPS.cancel,
+          }, t('action.cancel')),
           h('button', {
             type: 'button', className: 'dshssh-btn', disabled: busy,
+            title: TOOLTIPS.save,
             onClick: () => void submit(false),
           }, saveLabel),
           h('button', {
             type: 'submit', className: 'dshssh-btn dshssh-btn-primary', disabled: busy,
+            title: TOOLTIPS.saveConnect,
           }, busy ? t('host.connecting') : t('adhoc.saveConnect')))))
     }
 
@@ -1317,14 +1658,26 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const test = testMessage(t, testState)
       return h('div', { className: 'dshssh-details' },
         h('div', { className: 'dshssh-detail-actions' },
-          h('button', { type: 'button', className: 'dshssh-btn dshssh-btn-sm', onClick: () => onTest(host) }, t('host.testConnection')),
-          h('button', { type: 'button', className: 'dshssh-btn dshssh-btn-sm', onClick: () => onRun(host) }, h(IconPlay, { size: 13 }), t('host.runCommand')),
-          h('button', { type: 'button', className: 'dshssh-btn dshssh-btn-sm', onClick: () => onCopy(host) }, h(IconCopy, { size: 13 }), t('action.copyCommand')),
           h('button', {
-            type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-danger',
-            'aria-label': t('host.removeLabel', { alias: host.alias }),
+            type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-icon-action',
+            title: 'Test connection', 'aria-label': 'Test connection',
+            onClick: () => onTest(host),
+          }, h(IconPulse, { size: 16 })),
+          h('button', {
+            type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-icon-action',
+            title: 'Run command', 'aria-label': 'Run command',
+            onClick: () => onRun(host),
+          }, h(IconPlay, { size: 16 })),
+          h('button', {
+            type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-icon-action',
+            title: 'Copy SSH command', 'aria-label': 'Copy SSH command',
+            onClick: () => onCopy(host),
+          }, h(IconCopy, { size: 16 })),
+          h('button', {
+            type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-danger dshssh-icon-action',
+            'aria-label': TOOLTIPS.remove, title: TOOLTIPS.remove,
             onClick: () => onRemove(host),
-          }, t('host.remove'))),
+          }, h(IconTrash, { size: 16 }))),
         test && h('div', {
           className: 'dshssh-testline', 'data-tone': test.tone === 'neutral' ? undefined : test.tone, role: 'status',
         }, test.spinner ? h(Spinner) : null, test.text),
@@ -1395,33 +1748,36 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             host.note && h('div', { className: 'dshssh-note' }, host.note)),
           h('div', { className: 'dshssh-actions' },
             h('button', {
-              type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-primary',
+              type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-primary dshssh-icon-action',
+              'aria-label': connecting ? TOOLTIPS.connecting : (connectionCount > 0 ? TOOLTIPS.open : TOOLTIPS.connect),
+              title: connecting ? TOOLTIPS.connecting : (connectionCount > 0 ? TOOLTIPS.open : TOOLTIPS.connect),
               disabled: connecting || connectingAny, onClick: () => onConnect(host),
-            }, connecting ? h(React.Fragment, null, h(Spinner), t('host.connecting'))
-              : h(React.Fragment, null, h(IconPlay, { size: 12 }),
-                t(connectionCount > 0 ? 'host.open' : 'host.connect'))),
+            }, connecting ? h(Spinner) : h(IconPlay, { size: 16 })),
             connectionCount > 0 && h('button', {
-              type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
-              'aria-label': t('host.closeAllLabel', { alias: host.alias, count: connectionCount }),
-              title: t('host.closeAllLabel', { alias: host.alias, count: connectionCount }),
+              type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost dshssh-icon-action',
+              'aria-label': `${TOOLTIPS.closeAll} (${connectionCount})`,
+              title: `${TOOLTIPS.closeAll} (${connectionCount})`,
               onClick: () => onCloseAll(host),
-            }, h(IconPower, { size: 13 }), t('host.closeConnection')),
+            }, h(IconPower, { size: 16 })),
             h('div', { className: 'dshssh-actiongroup' },
               h('button', {
                 type: 'button', className: 'dshssh-actionbtn',
-                'aria-label': t('host.duplicateLabel', { alias: host.alias }),
+                'aria-label': TOOLTIPS.duplicate,
+                title: TOOLTIPS.duplicate,
                 onClick: () => onDuplicate(host),
-              }, h(IconCopy), t('host.duplicate')),
+              }, h(IconCopy, { size: 16 })),
               host.source !== 'adhoc' && h('button', {
                 type: 'button', className: 'dshssh-actionbtn',
-                'aria-label': t('host.editLabel', { alias: host.alias }),
+                'aria-label': TOOLTIPS.edit,
+                title: TOOLTIPS.edit,
                 onClick: () => onEdit(host),
-              }, h(IconEdit), t('host.edit')),
+              }, h(IconEdit, { size: 16 })),
               h('button', {
                 type: 'button', className: 'dshssh-actionbtn', 'data-tone': 'danger',
-                'aria-label': t('host.removeLabel', { alias: host.alias }),
+                'aria-label': TOOLTIPS.remove,
+                title: TOOLTIPS.remove,
                 onClick: () => onRemove(host),
-              }, h(IconTrash), t('host.remove'))))))
+              }, h(IconTrash, { size: 16 }))))))
     }
 
     /* ---------- main panel ---------- */
@@ -1783,16 +2139,22 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             h('span', { className: 'dshssh-termalias' }, connection.alias),
             h('span', { className: 'dshssh-termsub dshssh-mono' },
               `${connection.user || 'ssh'}@${connection.hostname}${connection.port && connection.port !== 22 ? `:${connection.port}` : ''}`),
-            h('span', { className: 'dshssh-termstate', 'data-state': status }, connectionStateText(t, status))),
+            h('span', { className: 'dshssh-termstate', 'data-state': status }, connectionStateText(t, status)),
+            connection.recordPath && h('span', {
+              className: 'dshssh-rec', title: connection.recordPath,
+              'aria-label': `Recording: ${connection.recordPath}`,
+            }, 'REC')),
           h('div', { className: 'dshssh-termactions' },
             canReconnect && h('button', {
-              type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-primary',
+              type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-primary dshssh-icon-action',
+              'aria-label': TOOLTIPS.reconnect, title: TOOLTIPS.reconnect,
               onClick: () => onReconnect(connection),
-            }, t('connection.reconnect')),
+            }, h(IconRefresh, { size: 16 })),
             h('button', {
-              type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
+              type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost dshssh-icon-action',
+              'aria-label': TOOLTIPS.closeCurrent, title: TOOLTIPS.closeCurrent,
               onClick: () => onClose(connection),
-            }, t('connection.closeCurrent')))),
+            }, h(IconClose, { size: 16 })))),
         error && h('div', { className: 'dshssh-error', role: 'alert' }, error),
         truncated && h('div', { className: 'dshssh-termhint' }, t('connection.outputTruncated')),
         pasteHint && h('div', { className: 'dshssh-termhint', role: 'status' }, t('connection.pasteHint')),
@@ -1804,6 +2166,159 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         }),
         detail && h('div', { className: 'dshssh-termfoot' }, detail),
         canReconnect && h('div', { className: 'dshssh-termhint' }, t('connection.exitedHint')))
+    }
+
+    function SshStatsPage({
+      t, stats, loading, error, period, onPeriodChange, onRefresh, onSummary, summaryBusy, summaryMessage,
+    }) {
+      const [chartMetric, setChartMetric] = useState('sessions')
+      const periods = ['today', 'week', 'month', 'all']
+      const periodLabel = t(`stats.period.${period}`)
+      const buckets = stats?.trend?.buckets ?? []
+      const maxMetric = Math.max(1, ...buckets.map((bucket) => Number(bucket[chartMetric]) || 0))
+      const card = (label, value, sub, icon) => h('div', { className: 'dshssh-statcard' },
+        h('div', { className: 'dshssh-statcard-top' },
+          h('span', { className: 'dshssh-statcard-label' }, label),
+          h('span', { className: 'dshssh-statcard-icon' }, icon)),
+        h('div', { className: 'dshssh-statcard-value' }, value),
+        h('div', { className: 'dshssh-statcard-sub' }, sub))
+      const cards = stats && [
+        card(t('stats.hosts'), String(stats.hosts.total),
+          t('stats.hostsSub', { config: stats.hosts.config, adhoc: stats.hosts.adhoc }),
+          h(IconServer, { size: 16 })),
+        card(t('stats.connections'), String(stats.connections.running),
+          t('stats.connectionsSub', {
+            total: stats.connections.total,
+            exited: stats.connections.exited + stats.connections.failed,
+          }), h(IconPulse, { size: 16 })),
+        card(t('stats.sessions'), String(stats.recording.sessions),
+          t('stats.sessionsSub', {
+            hosts: stats.recording.activeHosts,
+            input: stats.recording.inputLines,
+          }), h(IconHistory, { size: 16 })),
+        card(t('stats.bytes'), formatBytes(stats.recording.bytes),
+          t('stats.bytesSub', {
+            duration: formatDurationMs(stats.recording.durationMs),
+          }), h(IconDatabase, { size: 16 })),
+        card(t('stats.totp'), String(stats.totp.total), t('stats.totpSub'), h(IconKey, { size: 16 })),
+      ]
+      const chart = h('div', { className: 'dshssh-statspanel' },
+        h('div', { className: 'dshssh-statspanel-head' },
+          h('h3', { className: 'dshssh-statspanel-title' },
+            h(IconChart, { size: 16 }), t('stats.trend.title', { period: periodLabel })),
+          h('div', { className: 'dshssh-segmented', role: 'group', 'aria-label': 'Chart metric' },
+            ['sessions', 'inputLines'].map((metric) => h('button', {
+              key: metric, type: 'button', className: 'dshssh-segbtn',
+              'data-active': chartMetric === metric,
+              'aria-pressed': chartMetric === metric,
+              title: metric === 'sessions' ? TOOLTIPS.sessions : TOOLTIPS.inputLines,
+              'aria-label': metric === 'sessions' ? TOOLTIPS.sessions : TOOLTIPS.inputLines,
+              onClick: () => setChartMetric(metric),
+            }, metric === 'sessions' ? h(IconHistory, { size: 16 }) : h(IconTerminal, { size: 16 }))))),
+        buckets.length === 0
+          ? h('div', { className: 'dshssh-hint' }, t('stats.trend.empty'))
+          : h('div', {
+            className: 'dshssh-chart',
+            role: 'img',
+            'aria-label': 'Activity trend',
+          }, buckets.map((bucket, index) => {
+            const value = Number(bucket[chartMetric]) || 0
+            const height = value > 0 ? Math.max(2, Math.round((value / maxMetric) * 100)) : 0
+            return h('div', {
+              key: `${bucket.label}-${index}`,
+              className: 'dshssh-chart-col',
+              title: `${bucket.label} · ${TOOLTIPS.sessions} ${bucket.sessions} · ${TOOLTIPS.inputLines} ${bucket.inputLines}`,
+            },
+            h('div', { className: 'dshssh-chart-track' },
+              h('div', { className: 'dshssh-chart-bar', style: { height: `${height}%` } })),
+            h('span', { className: 'dshssh-chart-label' }, bucket.label))
+          })))
+      const hostTable = h('div', { className: 'dshssh-statspanel' },
+        h('div', { className: 'dshssh-statspanel-head' },
+          h('h3', { className: 'dshssh-statspanel-title' },
+            h(IconServer, { size: 16 }), t('stats.hostsTable.title'))),
+        stats && stats.perHost.length > 0
+          ? h('div', { className: 'dshssh-stats-tablewrap' },
+            h('div', { className: 'dshssh-stats-table' },
+              h('div', { className: 'dshssh-stats-row dshssh-stats-row-head' },
+                h('span', null, t('stats.hostsTable.host')),
+                h('span', null, t('stats.hostsTable.sessions')),
+                h('span', null, t('stats.hostsTable.inputLines')),
+                h('span', null, t('stats.hostsTable.bytes')),
+                h('span', null, t('stats.hostsTable.duration')),
+                h('span', null, t('stats.hostsTable.last'))),
+              stats.perHost.map((host) => h('div', { key: host.hostKey, className: 'dshssh-stats-row' },
+                h('div', { className: 'dshssh-stats-hostcell' },
+                  h('strong', null, host.alias),
+                  h('span', { className: 'dshssh-stats-hostsub' },
+                    `${host.user || 'ssh'}@${host.hostname}${host.port && host.port !== 22 ? `:${host.port}` : ''}`),
+                  host.runningConnections > 0 && h('span', { className: 'dshssh-stats-running' },
+                    t('stats.hostsTable.running', { count: host.runningConnections }))),
+                h('span', null, String(host.sessions)),
+                h('span', null, String(host.inputLines)),
+                h('span', null, formatBytes(host.bytes)),
+                h('span', null, formatDurationMs(host.durationMs)),
+                h('span', null, host.lastActivityAt ? formatDateTime(host.lastActivityAt) : '—')))))
+          : h('div', { className: 'dshssh-hint' }, t('stats.empty')))
+      const recent = stats && stats.recentSessions.length > 0 && h('div', { className: 'dshssh-statspanel' },
+        h('div', { className: 'dshssh-statspanel-head' },
+          h('h3', { className: 'dshssh-statspanel-title' },
+            h(IconHistory, { size: 16 }), t('stats.recent.title'))),
+        h('div', { className: 'dshssh-reclist' },
+          stats.recentSessions.map((session) => h('div', {
+            key: `${session.connectionId}-${session.startedAt}`, className: 'dshssh-recitem',
+          },
+          h('span', { className: 'dshssh-recwhen' }, formatDateTime(session.startedAt)),
+          h('span', { className: 'dshssh-rechost' }, session.alias),
+          h('span', { className: 'dshssh-recmeta' }, t('stats.recent.meta', {
+            duration: formatDurationMs(session.durationMs), input: session.inputLines,
+          })),
+          h('span', { className: 'dshssh-recfile', title: session.file },
+            String(session.file ?? '').split('/').pop())))))
+      return h('div', { className: 'dshssh-stats' },
+        h('div', { className: 'dshssh-stats-head' },
+          h('div', { className: 'dshssh-stats-heading' },
+            h('div', { className: 'dshssh-stats-titlewrap' },
+              h('span', { className: 'dshssh-stats-icon' }, h(IconChart, { size: 18 })),
+              h('h2', { className: 'dshssh-stats-title' }, t('stats.title'))),
+            stats && h('div', { className: 'dshssh-stats-sub' }, t('stats.subtitle', { dir: stats.recordDir || '' }))),
+          h('div', { className: 'dshssh-stats-actions' },
+            h('div', { className: 'dshssh-segmented', role: 'group', 'aria-label': 'Statistics period' },
+              periods.map((item) => {
+                const PeriodIcon = item === 'today' ? IconToday
+                  : item === 'week' ? IconWeek
+                    : item === 'month' ? IconMonth : IconAll
+                const tooltip = item === 'today' ? TOOLTIPS.today
+                  : item === 'week' ? TOOLTIPS.week
+                    : item === 'month' ? TOOLTIPS.month : TOOLTIPS.all
+                return h('button', {
+                  key: item, type: 'button', className: 'dshssh-segbtn',
+                  'data-active': period === item,
+                  'aria-pressed': period === item,
+                  title: tooltip, 'aria-label': tooltip,
+                  onClick: () => onPeriodChange(item),
+                }, h(PeriodIcon, { size: 15 }))
+              })),
+            h('button', {
+              type: 'button', className: 'dshssh-btn dshssh-btn-ghost dshssh-icon-action',
+              title: TOOLTIPS.refreshStats, 'aria-label': TOOLTIPS.refreshStats,
+              onClick: onRefresh, disabled: loading,
+            }, h(IconRefresh, { size: 16, spinning: loading })),
+            h('button', {
+              type: 'button', className: 'dshssh-btn dshssh-btn-primary dshssh-icon-action',
+              onClick: () => void onSummary(), disabled: summaryBusy,
+              title: TOOLTIPS.summary, 'aria-label': TOOLTIPS.summary,
+            }, summaryBusy ? h(Spinner) : h(IconSummary, { size: 16 })))),
+        summaryMessage && h('div', {
+          className: 'dshssh-stats-message', 'data-tone': summaryMessage.tone, role: 'status',
+        }, summaryMessage.text),
+        error && h('div', { className: 'dshssh-error', role: 'alert' }, t('stats.loadError', { message: error })),
+        !stats && loading && h('div', { className: 'dshssh-stats-loading', role: 'status' }, t('stats.loading')),
+        stats && h(React.Fragment, null,
+          h('div', { className: 'dshssh-stats-cards' }, cards),
+          chart,
+          hostTable,
+          recent))
     }
 
     /* ---------- main panel ---------- */
@@ -1823,6 +2338,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const [confirmState, setConfirmState] = useState(null)
       const [connectionMenu, setConnectionMenu] = useState(null)
       const [totpCodes, setTotpCodes] = useState({})
+      const [statsOpen, setStatsOpen] = useState(false)
+      const [statsPeriod, setStatsPeriod] = useState('today')
+      const [statsData, setStatsData] = useState(null)
+      const [statsLoading, setStatsLoading] = useState(false)
+      const [statsError, setStatsError] = useState(null)
+      const [statsNonce, setStatsNonce] = useState(0)
+      const [summaryBusy, setSummaryBusy] = useState(false)
+      const [summaryMessage, setSummaryMessage] = useState(null)
       const rootRef = useRef(null)
       const confirmResolve = useRef(null)
 
@@ -1919,11 +2442,51 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         }
       }, [totpIds])
 
+      useEffect(() => {
+        if (!statsOpen) return undefined
+        let cancelled = false
+        setStatsLoading(true)
+        setStatsError(null)
+        fetchStats(statsPeriod)
+          .then((stats) => {
+            if (!cancelled) setStatsData(stats)
+          })
+          .catch((error) => {
+            if (!cancelled) setStatsError(errorMessage(error))
+          })
+          .finally(() => {
+            if (!cancelled) setStatsLoading(false)
+          })
+        return () => { cancelled = true }
+      }, [statsOpen, statsPeriod, statsNonce])
+
       const showNotice = useCallback((tone, text) => setNotice({ tone, text }), [])
       const reloadConnections = useCallback(() => { void source.load(true) }, [source])
       const closeModal = useCallback(() => setModal(null), [])
       const openAdhoc = useCallback(() => setModal({ type: 'hostform', mode: 'add' }), [])
       const openTotp = useCallback(() => setModal({ type: 'totp' }), [])
+      const summarizeSsh = async () => {
+        if (summaryBusy) return
+        setSummaryBusy(true)
+        setSummaryMessage(null)
+        try {
+          const payload = await source.post({ op: 'summarizePeriods' })
+          if (payload?.sessionId && typeof source.openSession === 'function') {
+            source.openSession(payload.sessionId)
+            showNotice('success', t('stats.summary.created', { sessionId: payload.sessionId }))
+          } else {
+            const text = t('stats.summary.created', { sessionId: payload?.sessionId ?? '—' })
+            setSummaryMessage({ tone: 'success', text })
+            showNotice('success', text)
+          }
+        } catch (error) {
+          const text = t('stats.summary.failed', { message: friendlyError(t, error) })
+          setSummaryMessage({ tone: 'error', text })
+          showNotice('error', text)
+        } finally {
+          setSummaryBusy(false)
+        }
+      }
       const openCopy = (host) => setModal({
         type: 'hostform',
         mode: 'copy',
@@ -2288,18 +2851,19 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800
         setConnectionMenu({
           connectionId: connection.id,
-          x: Math.max(8, Math.min(event.clientX, viewportWidth - 208)),
-          y: Math.max(8, Math.min(event.clientY, viewportHeight - 240)),
+          x: Math.max(8, Math.min(event.clientX, viewportWidth - 64)),
+          y: Math.max(8, Math.min(event.clientY, viewportHeight - 200)),
         })
       }
       const connectionTabs = hostConnections.map((connection) => {
         const label = connection.alias
         const stateText = connectionStateText(t, connection.state)
+        const stateTitle = CONNECTION_STATE_EN[connection.state] ?? connection.state
         const mainButton = h('button', {
           type: 'button', className: 'dshssh-tabmain',
           'aria-current': selectedTab === connection.id ? 'page' : undefined,
-          'aria-label': `${label} — ${stateText}`,
-          title: `${t('tab.connection', { alias: connection.alias })} — ${stateText}`,
+          'aria-label': `${label} — ${stateTitle}`,
+          title: `${label} — ${stateTitle}`,
           onClick: () => setSelectedTab(connection.id),
         },
         h('span', { className: 'dshssh-tabdot', 'data-state': connection.state, 'aria-hidden': 'true' }),
@@ -2307,10 +2871,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         h('span', { className: 'dshssh-tabstate' }, stateText))
         const closeButton = h('button', {
           type: 'button', className: 'dshssh-tabclose',
-          'aria-label': t('connection.closeLabel', { alias: label }),
-          title: t('connection.closeLabel', { alias: label }),
+          'aria-label': TOOLTIPS.closeConnection,
+          title: TOOLTIPS.closeConnection,
           onClick: (event) => { event.stopPropagation(); void closeConnection(connection) },
-        }, h(IconClose, { size: 12 }))
+        }, h(IconClose, { size: 16 }))
         return h('div', {
           key: connection.id,
           className: 'dshssh-tab',
@@ -2321,18 +2885,18 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       })
       const addTab = h('button', {
         type: 'button', className: 'dshssh-tab-add',
-        'aria-label': t('connection.add'), title: t('connection.add'),
+        'aria-label': TOOLTIPS.addConnection, title: TOOLTIPS.addConnection,
         onClick: () => {
           const host = data.hosts.find((item) => item.key === activeHostKey)
           if (host) void connectHost(host, { forceNew: true })
         },
-      }, h(IconPlus, { size: 14 }))
+      }, h(IconPlus, { size: 16 }))
       const tabs = selectedConnection && h('div', {
-        className: 'dshssh-tabs', role: 'group', 'aria-label': t('tab.label'),
+        className: 'dshssh-tabs', role: 'group', 'aria-label': 'SSH connections',
       }, connectionTabs, addTab)
 
       const totpBar = totpEntries.length > 0 && h('div', {
-        className: 'dshssh-totpbar', role: 'group', 'aria-label': t('totp.barLabel'),
+        className: 'dshssh-totpbar', role: 'group', 'aria-label': 'TOTP codes',
       }, totpEntries.map((entry) => h('div', { key: entry.id, className: 'dshssh-totpitem' },
         h('span', { className: 'dshssh-totpbadge' }, t('totp.badge')),
         h('span', {
@@ -2341,18 +2905,33 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         }, entry.label),
         h('button', {
           type: 'button', className: 'dshssh-totpcopy',
-          title: t('totp.copyLabel', { label: entry.label }),
-          'aria-label': t('totp.copyLabel', { label: entry.label }),
+          title: TOOLTIPS.copyCode,
+          'aria-label': TOOLTIPS.copyCode,
           onClick: () => void copyTotp(entry),
-        }, h(IconCopy, { size: 13 }), t('totp.copyShort')),
+        }, h(IconCopy, { size: 16 })),
         h('button', {
           type: 'button', className: 'dshssh-totpremove',
-          title: t('totp.removeLabel', { label: entry.label }),
-          'aria-label': t('totp.removeLabel', { label: entry.label }),
+          title: TOOLTIPS.removeTotp,
+          'aria-label': TOOLTIPS.removeTotp,
           onClick: () => void removeTotp(entry),
-        }, h(IconTrash, { size: 13 })))))
+        }, h(IconTrash, { size: 16 })))))
 
       const loading = snapshot.status === 'loading' || snapshot.status === 'idle'
+      const statsPage = statsOpen && h(SshStatsPage, {
+        t,
+        stats: statsData,
+        loading: statsLoading,
+        error: statsError,
+        period: statsPeriod,
+        onPeriodChange: (period) => {
+          setStatsPeriod(period)
+          setSummaryMessage(null)
+        },
+        onRefresh: () => setStatsNonce((value) => value + 1),
+        onSummary: summarizeSsh,
+        summaryBusy,
+        summaryMessage,
+      })
       const header = h('div', { className: 'dshssh-header' },
         h('div', { className: 'dshssh-heading' },
           h('div', { className: 'dshssh-logo' }, h(IconTerminal, { size: 22 })),
@@ -2363,18 +2942,39 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               config: data.configFile || '~/.ssh/config',
             })))),
         h('div', { className: 'dshssh-headactions' },
-          selectedConnection && h('button', {
-            type: 'button', className: 'dshssh-btn dshssh-btn-ghost', onClick: () => setSelectedTab('hosts'),
-          }, h(IconArrowLeft, { size: 15 }), t('panel.backToList')),
+          (selectedConnection || statsOpen) && h('button', {
+            type: 'button', className: 'dshssh-btn dshssh-btn-ghost dshssh-icon-action',
+            title: TOOLTIPS.backToList, 'aria-label': TOOLTIPS.backToList,
+            onClick: () => {
+              setStatsOpen(false)
+              setSelectedTab('hosts')
+            },
+          }, h(IconArrowLeft, { size: 16 })),
           h('button', {
-            type: 'button', className: 'dshssh-btn dshssh-btn-ghost', onClick: () => void refresh(), disabled: refreshing,
-          }, h(IconRefresh, { size: 15, spinning: refreshing }), t('action.refresh')),
+            type: 'button', className: 'dshssh-btn dshssh-btn-ghost dshssh-icon-action',
+            title: TOOLTIPS.refresh, 'aria-label': TOOLTIPS.refresh,
+            onClick: () => void refresh(), disabled: refreshing,
+          }, h(IconRefresh, { size: 16, spinning: refreshing })),
           h('button', {
-            type: 'button', className: 'dshssh-btn', onClick: openTotp, title: t('totp.addTitle'),
-          }, t('totp.add')),
+            type: 'button', className: 'dshssh-btn dshssh-btn-ghost dshssh-icon-action',
+            'data-active': statsOpen,
+            title: TOOLTIPS.stats, 'aria-label': TOOLTIPS.stats,
+            onClick: () => {
+              if (statsOpen) setStatsNonce((value) => value + 1)
+              else {
+                setStatsOpen(true)
+                setSummaryMessage(null)
+              }
+            },
+          }, h(IconChart, { size: 16 })),
           h('button', {
-            type: 'button', className: 'dshssh-btn dshssh-btn-primary', onClick: openAdhoc,
-          }, h(IconPlus, { size: 15 }), t('action.add'))))
+            type: 'button', className: 'dshssh-btn dshssh-icon-action',
+            onClick: openTotp, title: TOOLTIPS.addTotp, 'aria-label': TOOLTIPS.addTotp,
+          }, h(IconKey, { size: 16 })),
+          h('button', {
+            type: 'button', className: 'dshssh-btn dshssh-btn-primary dshssh-icon-action',
+            onClick: openAdhoc, title: TOOLTIPS.addHost, 'aria-label': TOOLTIPS.addHost,
+          }, h(IconPlus, { size: 16 }))))
 
       const warnings = data.warnings.length > 0 && h('div', { className: 'dshssh-warnings', role: 'status' },
         h('div', { className: 'dshssh-warnings-title' },
@@ -2394,9 +2994,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           }),
           query && h('button', {
             type: 'button', className: 'dshssh-searchclear',
-            'aria-label': t('search.clear'), title: t('search.clear'),
+            'aria-label': TOOLTIPS.clearSearch, title: TOOLTIPS.clearSearch,
             onClick: () => setQuery(''),
-          }, h(IconClose, { size: 13 }))))
+          }, h(IconClose, { size: 16 }))),
+        h('button', {
+          type: 'button', className: 'dshssh-btn dshssh-btn-ghost dshssh-icon-action',
+          onClick: () => void summarizeSsh(), disabled: summaryBusy,
+          title: TOOLTIPS.summary, 'aria-label': TOOLTIPS.summary,
+        }, summaryBusy ? h(Spinner) : h(IconSummary, { size: 16 })))
 
       let content
       if (loading && data.hosts.length === 0) {
@@ -2407,20 +3012,28 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         content = h('div', { className: 'dshssh-empty' },
           h('div', { className: 'dshssh-empty-title' }, t('panel.loadError', { message: snapshot.error || '' })),
           h('div', { className: 'dshssh-empty-actions' },
-            h('button', { type: 'button', className: 'dshssh-btn', onClick: () => void refresh() }, t('panel.retry'))))
+            h('button', {
+              type: 'button', className: 'dshssh-btn dshssh-icon-action',
+              onClick: () => void refresh(), title: TOOLTIPS.retry, 'aria-label': TOOLTIPS.retry,
+            }, h(IconRefresh, { size: 16 }))))
       } else if (data.hosts.length === 0) {
         content = h('div', { className: 'dshssh-empty' },
           h('div', { className: 'dshssh-empty-icon' }, h(IconTerminal, { size: 26 })),
           h('div', { className: 'dshssh-empty-title' }, t('panel.emptyTitle')),
           h('div', { className: 'dshssh-empty-body' }, t('panel.emptyBody')),
           h('div', { className: 'dshssh-empty-actions' },
-            h('button', { type: 'button', className: 'dshssh-btn dshssh-btn-primary', onClick: openAdhoc },
-              h(IconPlus, { size: 15 }), t('action.add'))))
+            h('button', {
+              type: 'button', className: 'dshssh-btn dshssh-btn-primary dshssh-icon-action',
+              onClick: openAdhoc, title: TOOLTIPS.addHost, 'aria-label': TOOLTIPS.addHost,
+            }, h(IconPlus, { size: 16 }))))
       } else if (filtered.length === 0) {
         content = h('div', { className: 'dshssh-empty' },
           h('div', { className: 'dshssh-empty-title' }, t('panel.noMatch')),
           h('div', { className: 'dshssh-empty-actions' },
-            h('button', { type: 'button', className: 'dshssh-btn', onClick: clearSearch }, t('search.clear'))))
+            h('button', {
+              type: 'button', className: 'dshssh-btn dshssh-icon-action',
+              onClick: clearSearch, title: TOOLTIPS.clearSearch, 'aria-label': TOOLTIPS.clearSearch,
+            }, h(IconClose, { size: 16 }))))
       } else {
         content = h('div', { className: 'dshssh-list' },
           filtered.map((host) => {
@@ -2498,53 +3111,62 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             }),
             h('div', {
               className: 'dshssh-menu', role: 'menu',
-              'aria-label': t('connection.menu.label'),
+              'aria-label': TOOLTIPS.menuLabel,
               style: { left: `${connectionMenu.x}px`, top: `${connectionMenu.y}px` },
             },
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+              title: TOOLTIPS.closeCurrentTab, 'aria-label': TOOLTIPS.closeCurrentTab,
               onClick: () => { closeMenu(); void closeConnection(menuConnection) },
-            }, t('connection.menu.close')),
+            }, h(IconClose, { size: 16 })),
             h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+              title: TOOLTIPS.closeLeft, 'aria-label': TOOLTIPS.closeLeft,
               disabled: left.length === 0,
               onClick: () => { closeMenu(); void closeManyConnections(left) },
-            }, t('connection.menu.closeLeft')),
+            }, h(IconCloseLeft, { size: 16 })),
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+              title: TOOLTIPS.closeRight, 'aria-label': TOOLTIPS.closeRight,
               disabled: right.length === 0,
               onClick: () => { closeMenu(); void closeManyConnections(right) },
-            }, t('connection.menu.closeRight')),
+            }, h(IconCloseRight, { size: 16 })),
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+              title: TOOLTIPS.closeOthers, 'aria-label': TOOLTIPS.closeOthers,
               disabled: others.length === 0,
               onClick: () => { closeMenu(); void closeManyConnections(others) },
-            }, t('connection.menu.closeOthers')),
+            }, h(IconCloseOthers, { size: 16 })),
             h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem', 'data-tone': 'danger',
+              title: TOOLTIPS.closeAllConnections, 'aria-label': TOOLTIPS.closeAllConnections,
               onClick: () => { closeMenu(); void closeManyConnections(hostConnections) },
-            }, t('connection.menu.closeAll'))))
+            }, h(IconTrash, { size: 16 }))))
         }
       }
 
       return h(React.Fragment, null,
         h('div', { className: 'dshssh-root', ref: rootRef },
           h('div', { className: 'dshssh-page' },
-            header, totpBar, warnings, tabs,
-            selectedConnection
-              ? h(ConnectionTerminal, {
-                key: selectedConnection.id,
-                connection: selectedConnection,
-                t,
-                apiPost: source.post,
-                theme,
-                onClose: (connection) => { void closeConnection(connection) },
-                onReconnect: (connection) => { void reconnect(connection) },
-                onRefresh: reloadConnections,
-              })
-              : h(React.Fragment, null, toolbar, content),
+            header, totpBar, warnings,
+            statsOpen
+              ? statsPage
+              : h(React.Fragment, null,
+                tabs,
+                selectedConnection
+                  ? h(ConnectionTerminal, {
+                    key: selectedConnection.id,
+                    connection: selectedConnection,
+                    t,
+                    apiPost: source.post,
+                    theme,
+                    onClose: (connection) => { void closeConnection(connection) },
+                    onReconnect: (connection) => { void reconnect(connection) },
+                    onRefresh: reloadConnections,
+                  })
+                  : h(React.Fragment, null, toolbar, content)),
             footer)),
         notice && h('div', {
           className: 'dshssh-toast', 'data-tone': notice.tone,
@@ -2554,9 +3176,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         h('span', { className: 'dshssh-toast-text' }, notice.text),
         h('button', {
           type: 'button', className: 'dshssh-toast-close',
-          'aria-label': t('action.close'), title: t('action.close'),
+          'aria-label': TOOLTIPS.close, title: TOOLTIPS.close,
           onClick: () => setNotice(null),
-        }, h(IconClose, { size: 13 }))),
+        }, h(IconClose, { size: 16 }))),
         dialog,
         connectionMenuNode)
     }
@@ -2572,6 +3194,24 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         ctx.effect(() => installStyles(), 'dsh-ssh: styles')
 
         const source = createSshSource()
+        source.openSession = (sessionId) => {
+          const workspace = typeof ctx.get === 'function' ? ctx.get('uiWorkspace') : ctx.uiWorkspace
+          if (workspace && typeof workspace.openSession === 'function') {
+            try {
+              workspace.openSession(sessionId)
+              return
+            } catch (error) {
+              console.warn('dsh-ssh: openSession failed', error)
+            }
+          }
+          try {
+            if (typeof window !== 'undefined' && window.dispatchEvent) {
+              window.dispatchEvent(new CustomEvent('dsh:open-session', { detail: { sessionId } }))
+            }
+          } catch {
+            /* no navigation surface */
+          }
+        }
 
         ctx.effect(
           () => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({

@@ -31,9 +31,11 @@ Requirements: dsh `>=0.3.0-rc.1 <0.5.0`, Node `>=22`, and a local `ssh` client. 
 - **Reads the real OpenSSH configuration.** Parses `~/.ssh/config` and recursive `Include` files, including globs, quoted values, `Host` patterns and negated patterns. Options keep OpenSSH's precedence: the first obtained scalar value wins, while options such as `IdentityFile` accumulate in order. `Match` blocks are counted and reported as warnings because they are not evaluated. Wildcard-only aliases (`Host db*.internal`) are not listed as connectable hosts.
 - **Host browser.** Search alias, hostname, user, port, jump host, tags and notes. There is no filter row: the list is simply ordered by most recent use, with never-used hosts following in alias order. The list shows effective hostname/user/port, jump host badges, tags, notes, last connection time and connection count.
 - **Persistent plugin-level connections.** **Connect** starts the local `ssh` client directly in a PTY owned by the plugin and enters the host view with an embedded xterm terminal inside the SSH panel. Connections are not tied to any Chat Session: leave the SSH panel, switch Chat Sessions, reload the page, or change main panels and the connection keeps running with output buffered in the Host for replay. The host list page shows no connection tabs; after entering a host, its view shows one tab per connection of that host plus a **+** tab that directly opens another connection to the same host (no host selection needed). Each tab has an **X** that closes that single connection, and right-clicking a tab offers close current, close all to the left, close all to the right, close other connections and close all connections for the current host. **Back to list** returns to the host list. The terminal header **Close current connection** / **Reconnect** manage only the current connection and show the remote exit code. Multiple connections can be open at once (default limit 12), using your normal OpenSSH configuration, keys, `ssh-agent` and jump hosts, so password-based hosts still prompt normally inside the terminal.
+- **Local session recording.** Interactive SSH connections are recorded as JSON Lines under `~/.dsh/ssh-records/<alias>-<host hash>/<timestamp>-<connection>.jsonl` by default (set `recordDir` to change the root or `recordSessions: false` to disable). Input and output events carry timestamps, and the terminal header shows a `REC` badge whose tooltip is the record path. Input while a password, passphrase, PIN, OTP or verification-code prompt is active is suppressed and logged as `[redacted]`; private-key blocks become `[redacted private key]`, and common inline assignments (password/token/API key) and `sshpass -p` values are scrubbed in both directions. Directories and files are created owner-only (`0700`/`0600`).
 - **Non-interactive login test through the agent/CLI.** The `ssh_manage test` action, HTTP API and CLI run `ssh -o BatchMode=yes -o NumberOfPasswordPrompts=0 -o ConnectTimeout=… -- <destination> "echo DSH_SSH_OK"` and report whether key/agent authentication succeeds, with duration, exit code and stderr. It never prompts for a password or host-key confirmation.
 - **Code-friendly clipboard and paste.** `Ctrl/Cmd+C` copies the terminal selection when one exists (with no selection, Ctrl+C still interrupts), `Ctrl/Cmd+Shift+C` and `Ctrl+Insert` copy, and `Ctrl/Cmd+Shift+V` / `Shift+Insert` paste. Pasted text is normalized to clean line endings and passed through xterm's bracketed-paste handling; large pastes are queued in order so bracketed-paste wrappers and multi-byte text are never interleaved. If the remote program has not enabled bracketed paste, the terminal shows a short hint (for Vim use `:set paste`).
 - **Pinned TOTP shortcuts.** Use **+TOTP** in the panel header to add a Base32 secret or paste an `otpauth://totp/...` link. Entries appear in a sticky bar at the top of the panel with a label, a **Copy** button and a remove button. The numeric code is never rendered in the UI; **Copy** fetches the current code from the Host and copies it. Secrets are stored in the plugin's local state on the Host and codes are generated there.
+- **Statistics page and summary.** **Stats** in the panel header opens an overview for today, this week, this month or all time: host/connection/TOTP counts, recorded session/input/size totals, an activity trend chart, per-host aggregates and recent sessions. **Summary** (on the stats page and the host-list toolbar) builds activity summaries for today, this week and this month, creates or reuses a DSH session titled `ssh-daily` (attached to the first workspace when available), queues the summaries into it and opens the session.
 - **Remote commands through the agent/CLI.** `ssh_manage exec`, the HTTP API and CLI run one non-interactive command on a host with a timeout and bounded stdout/stderr. Output is capped by `maxOutputBytes`, and the agent command can be cancelled with its request signal.
 - **Tags, notes and recents.** Stored per host through the `dsh_ssh_plugin` storage domain so they survive restarts; tags and notes remain visible on the host row. If the storage service is unavailable the panel still works in memory and says so in the footer.
 - **Add and remove hosts in the SSH config.** **Add host** writes a new `Host` block (`HostName`, `Port`, `User`) into the local OpenSSH user config (`~/.ssh/config` or the configured `configFile`) before the first existing `Host`/`Match` block so its explicit values win, and keeps a `.dsh-ssh.bak` copy of each changed file. **Remove** deletes the alias from every config file that declares it: a shared `Host web backup` line keeps its other patterns and options, while a single-host block is removed entirely; all connections to that host are closed, and its plugin metadata (note and tags) is deleted. Removal also works across `Include` files, and refuses to auto-remove a block that itself contains an `Include` directive. If earlier global options would override a new host, the add is rolled back with an explanation.
@@ -69,6 +71,8 @@ The plugin has no schema-driven settings page in this version. Its row accepts t
     terminalBufferBytes: 524288
     maxConnections: 12
     sshBinary: ssh
+    recordSessions: true
+    recordDir: ~/.dsh/ssh-records
 ```
 
 | Field | Default | Meaning |
@@ -80,6 +84,8 @@ The plugin has no schema-driven settings page in this version. Its row accepts t
 | `terminalBufferBytes` | `524288` | Per-connection output replay buffer kept in Host memory. |
 | `maxConnections` | `12` | Maximum retained plugin-level connections (running or exited, until closed). |
 | `sshBinary` | `ssh` | Local SSH executable. |
+| `recordSessions` | `true` | Record interactive connection input/output to local JSONL files. |
+| `recordDir` | `~/.dsh/ssh-records` | Root directory for per-host session recordings. |
 
 ## HTTP API
 
@@ -88,10 +94,13 @@ The authenticated route is `/api/dsh.ssh`.
 - `GET /api/dsh.ssh` returns `{ ok, hosts, warnings, files, configFile, config, storage, generatedAt, connections }`.
 - `GET /api/dsh.ssh?stream=<connectionId>` returns a long-lived `application/x-ndjson` stream. The first frame is a `snapshot` with the replay buffer, then `output`, `exit`, `closed` or `overflow` frames.
 - `GET /api/dsh.ssh?totp=1` returns the current codes and period metadata for pinned TOTP entries (never the secrets).
+- `GET /api/dsh.ssh?stats=today|week|month|all` returns aggregated SSH statistics and recording trends for the selected period.
 - `POST /api/dsh.ssh` with an operation in `op`:
   - `setPref` `{ key, tags?, note? }`
   - `addTotp` `{ label?, secret }` — adds a pinned TOTP; `secret` accepts Base32 or `otpauth://totp/...`
   - `removeTotp` `{ id }` — removes a TOTP entry
+  - `summarizePeriods` — creates/reuses the `ssh-daily` session and queues today/week/month summaries
+  - `summarizePeriod` `{ period: "today|week|month" }` — queues one period summary
   - `addHost` `{ name?, hostname, user?, port? }` — writes a Host block to the local SSH config
   - `cloneHost` `{ key, name?, hostname, user?, port? }` — copies one host block into a new Host block
   - `updateHost` `{ key, name?, hostname, user?, port? }` — updates an existing Host block in place

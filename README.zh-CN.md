@@ -31,9 +31,11 @@ dsh plugin --profile web add file:/home/shaowenchen/Code/dsh-ssh
 - **读取真正的 OpenSSH 配置。** 解析 `~/.ssh/config` 及递归 `Include` 文件，支持通配符、引号、`Host` 模式和否定模式。选项遵循 OpenSSH 优先级：单个标量选项以第一次出现的值为准，`IdentityFile` 这类多值选项按顺序累加。`Match` 块不执行求值，会统计并在面板顶部提示。只包含通配符的别名（如 `Host db*.internal`）不会被当成可连接主机列出。
 - **主机浏览器。** 支持按别名、主机名、用户、端口、跳板机、标签和备注搜索；不提供筛选条，列表直接按最近使用时间排序，未使用过的主机排在后面并按别名排序。列表展示生效的主机名/用户/端口、跳板机标记、标签、备注和最近连接时间。
 - **插件级持久连接。** 点击 **连接** 会直接在本机 PTY 中启动 `ssh`，并进入该主机的视图，里面带有 xterm 终端。连接不绑定任何对话会话：离开 SSH 面板、切换对话会话、刷新页面或切换主面板时，连接继续运行，输出缓存在 Host 端供重放。插件首页是主机列表，不显示连接标签；进入某台主机后，上方标签只展示这台主机的连接，末尾的 **+** 会直接为当前主机再开一个连接（不需要重新选择主机）。标签上的 **X** 关闭该连接；右键标签可关闭当前、关闭左侧全部、关闭右侧全部、关闭其他连接和关闭当前主机的全部连接。**返回列表** 回到主机列表。终端头部的 **关闭当前连接** / **重新连接** 只管理当前连接，并显示远端退出码。默认最多同时保留 12 个连接，使用正常的 OpenSSH 配置、密钥、`ssh-agent` 和跳板机；需要密码的主机仍会在终端里正常提示。
+- **本地操作录制。** 交互式 SSH 连接默认以 JSON Lines 格式记录到 `~/.dsh/ssh-records/<alias>-<host hash>/<timestamp>-<connection>.jsonl`（可用 `recordDir` 改根目录，或用 `recordSessions: false` 关闭）。输入、输出事件带时间戳，终端头部显示 `REC` 标记，悬停可见记录路径。处于 password、passphrase、PIN、OTP、验证码等提示期间的输入会被抑制并记录为 `[redacted]`；私钥块替换为 `[redacted private key]`；输入和输出中常见的 password/token/API key 赋值以及 `sshpass -p` 的值也会被脱敏。目录和文件以仅当前用户可访问的权限创建（`0700`/`0600`）。
 - **通过 Agent/CLI 做非交互登录测试。** `ssh_manage test`、HTTP API 和 CLI 执行 `ssh -o BatchMode=yes -o NumberOfPasswordPrompts=0 -o ConnectTimeout=… -- <destination> "echo DSH_SSH_OK"`，返回密钥/agent 认证是否成功，以及耗时、退出码和 stderr。不会提示输入密码，也不会询问是否信任主机密钥。
 - **对代码更友好的复制粘贴。** 有选中内容时 `Ctrl/Cmd+C` 直接复制（没有选中时 Ctrl+C 仍是中断），`Ctrl/Cmd+Shift+C`、`Ctrl+Insert` 复制，`Ctrl/Cmd+Shift+V`、`Shift+Insert` 粘贴。粘贴文本会先统一换行符，再走 xterm 的 bracketed paste 处理；大段粘贴按顺序排队发送，避免 bracketed paste 标记和多字节字符被拆散乱序。远程程序未启用 bracketed paste 时终端会给出提示（Vim 可先执行 `:set paste`）。
 - **置顶 TOTP 快捷复制。** 面板顶部有 **+TOTP**，支持直接填写 Base32 密钥或粘贴 `otpauth://totp/...` 链接。添加后项目显示在顶部置顶栏中，带名称、**复制** 按钮和移除按钮；界面不会显示验证码数字，点击 **复制** 时从 Host 获取当前验证码并写入剪贴板。密钥保存在 Host 端插件状态中，验证码也在 Host 端生成。
+- **统计页面与总结。** 面板顶部的 **统计** 按钮可打开今天、本周、本月或全部周期的概览：主机/连接/TOTP 数量、录制会话/输入行/数据量汇总、活动趋势图、按主机聚合统计和最近会话。**总结**（统计页和主机列表工具栏）会生成今天、本周、本月的操作摘要，创建或复用标题为 `ssh-daily` 的 DSH 会话（有工作区时附属于第一个工作区），把摘要写入该会话并打开它。
 - **通过 Agent/CLI 执行远程命令。** `ssh_manage exec`、HTTP API 和 CLI 可以对单台主机执行一条非交互命令，支持超时和输出上限；输出受 `maxOutputBytes` 限制，Agent 执行时可随请求信号取消。
 - **标签、备注和最近连接。** 通过 `dsh_ssh_plugin` 存储域按主机保存，重启后仍保留；标签和备注会显示在主机行上。存储服务不可用时回退到内存，并在页脚提示。
 - **直接在 SSH 配置里添加与移除主机。** **添加主机** 会把一个新的 `Host` 块（`HostName`、`Port`、`User`）写入本机 OpenSSH 用户配置（`~/.ssh/config` 或配置的 `configFile`），插入到第一个已有 `Host`/`Match` 块之前，使其显式配置优先，并为每个被修改的文件保留 `.dsh-ssh.bak` 备份。**移除** 会从所有声明该别名的配置文件中删除它：共享的 `Host web backup` 行会保留其他模式和选项，只有单个主机的块则整块移除，同时关闭该主机的全部连接，并删除它的插件元数据（备注、标签、计数）。支持 `Include` 文件；如果某个 Host 块自身包含 `Include` 指令，会自动拒绝修改。若更早的全局选项会覆盖新主机，添加会回滚并给出说明。
@@ -69,6 +71,8 @@ dsh plugin --profile web add file:/home/shaowenchen/Code/dsh-ssh
     terminalBufferBytes: 524288
     maxConnections: 12
     sshBinary: ssh
+    recordSessions: true
+    recordDir: ~/.dsh/ssh-records
 ```
 
 | 字段 | 默认值 | 含义 |
@@ -80,6 +84,8 @@ dsh plugin --profile web add file:/home/shaowenchen/Code/dsh-ssh
 | `terminalBufferBytes` | `524288` | 每个连接在 Host 内存中保留的输出重放缓冲。 |
 | `maxConnections` | `12` | 插件级连接的最大保留数量（运行中或已退出，直到关闭）。 |
 | `sshBinary` | `ssh` | 本机 SSH 可执行文件。 |
+| `recordSessions` | `true` | 是否将交互式连接输入输出录制到本地 JSONL 文件。 |
+| `recordDir` | `~/.dsh/ssh-records` | 每台主机会话录制的根目录。 |
 
 ## HTTP API
 
@@ -88,10 +94,13 @@ dsh plugin --profile web add file:/home/shaowenchen/Code/dsh-ssh
 - `GET /api/dsh.ssh` 返回 `{ ok, hosts, warnings, files, configFile, config, storage, generatedAt, connections }`。
 - `GET /api/dsh.ssh?stream=<connectionId>` 返回长连接 `application/x-ndjson` 流：首帧是带重放缓冲的 `snapshot`，之后是 `output`、`exit`、`closed` 或 `overflow` 帧。
 - `GET /api/dsh.ssh?totp=1` 返回当前 TOTP 项目的验证码和周期信息（不会返回密钥）。
+- `GET /api/dsh.ssh?stats=today|week|month|all` 返回所选周期的 SSH 聚合统计和录制趋势。
 - `POST /api/dsh.ssh`，通过 `op` 指定操作：
   - `setPref` `{ key, tags?, note? }`
   - `addTotp` `{ label?, secret }` —— 添加置顶 TOTP，`secret` 支持 Base32 或 `otpauth://totp/...`
   - `removeTotp` `{ id }` —— 移除一个 TOTP 项目
+  - `summarizePeriods` —— 创建/复用 `ssh-daily` 会话并写入今天、本周、本月总结
+  - `summarizePeriod` `{ period: "today|week|month" }` —— 写入单个周期总结
   - `addHost` `{ name?, hostname, user?, port? }` —— 向本机 SSH 配置写入 Host 块
   - `cloneHost` `{ key, name?, hostname, user?, port? }` —— 复制一个 Host 块生成新 Host 块
   - `updateHost` `{ key, name?, hostname, user?, port? }` —— 原地更新已有 Host 块

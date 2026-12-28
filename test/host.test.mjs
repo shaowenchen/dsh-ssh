@@ -63,9 +63,10 @@ function makeTerminalHandle() {
   return handle
 }
 
-async function setup(configOverride = {}) {
+async function setup(configOverride = {}, { omitConfig = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'dsh-ssh-host-'))
   const configFile = join(root, 'config')
+  const recordsDir = join(root, 'records')
   await writeFile(configFile, [
     'Host web',
     '  HostName 10.0.0.1',
@@ -88,6 +89,13 @@ async function setup(configOverride = {}) {
   let tool
   const spawnedSpecs = []
   const terminals = []
+  const sessionPrompts = []
+  const createdSessions = []
+  const workspaceSessionIds = []
+  const workspaces = [{
+    sessionIds: workspaceSessionIds,
+    async attachSession(sessionId) { workspaceSessionIds.push(sessionId) },
+  }]
   const services = {
     subprocess: {
       async resolveExecutable(name) {
@@ -118,6 +126,19 @@ async function setup(configOverride = {}) {
     tools: {
       register: (definition) => { tool = definition; return () => {} },
     },
+    sessionController: {
+      async create({ cwd }) {
+        const sessionId = `summary-${createdSessions.length + 1}`
+        createdSessions.push({ sessionId, cwd })
+        return { sessionId }
+      },
+      async rename() {},
+      async prompt(input) { sessionPrompts.push(input); return {} },
+    },
+    workspaceRegistry: {
+      list: () => workspaces,
+      environments: { mainDirectory: () => root },
+    },
   }
   const disposers = []
   const ctx = {
@@ -132,8 +153,15 @@ async function setup(configOverride = {}) {
       return () => {}
     },
   }
-  apply(ctx, {
+  const envBackup = {}
+  if (omitConfig) {
+    for (const key of ['DSH_SSH_CONFIG', 'DSH_HOME']) envBackup[key] = process.env[key]
+    process.env.DSH_SSH_CONFIG = configFile
+    process.env.DSH_HOME = root
+  }
+  apply(ctx, omitConfig ? undefined : {
     configFile,
+    recordDir: recordsDir,
     connectTimeoutSec: 2,
     execTimeoutSec: 2,
     maxOutputBytes: 4096,
@@ -161,15 +189,22 @@ async function setup(configOverride = {}) {
     return response
   }
   return {
-    root, configFile, call, stream, route, routes,
+    root, configFile, recordsDir, call, stream, route, routes,
     getTool: () => tool,
     spawnedSpecs,
     terminals,
+    sessionPrompts,
+    createdSessions,
+    workspaceSessionIds,
     stored,
     disposers,
     cleanup: async () => {
       for (const disposer of disposers) {
         try { await disposer() } catch { /* ignore */ }
+      }
+      for (const [key, value] of Object.entries(envBackup)) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
       }
     },
   }
@@ -367,6 +402,98 @@ test('closes an arbitrary set of connections', async () => {
     assert.equal(closed.json.snapshot.connections.length, 1)
     assert.equal(fixture.terminals.filter((handle) => handle.terminated).length, 2)
     assert.equal(fixture.terminals.filter((handle) => !handle.terminated).length, 1)
+  } finally {
+    await fixture.cleanup()
+  }
+})
+
+test('records a connection per host and redacts password input', async () => {
+  const fixture = await setup()
+  try {
+    const opened = await fixture.call('POST', { op: 'open', key: 'web' })
+    const id = opened.json.connection.id
+    const recordPath = opened.json.connection.recordPath
+    assert.ok(recordPath)
+    assert.equal(recordPath.startsWith(fixture.recordsDir), true)
+
+    fixture.terminals[0].output.write('Password: ')
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    await fixture.call('POST', { op: 'connection.write', id, data: 'supersecret\r' })
+    await fixture.call('POST', { op: 'connection.write', id, data: 'echo hello\r' })
+    fixture.terminals[0].output.write('\r\nhello\r\n')
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    await fixture.call('POST', { op: 'connection.close', id })
+
+    const text = await readFile(recordPath, 'utf8')
+    assert.equal(text.includes('supersecret'), false)
+    const events = text.trim().split('\n').filter(Boolean).map((line) => JSON.parse(line))
+    assert.equal(events[0].type, 'session')
+    assert.ok(events.some((event) => event.type === 'input' && event.redacted === true))
+    assert.ok(events.some((event) => event.type === 'input' && event.data.includes('echo hello')))
+    assert.ok(events.some((event) => event.type === 'output' && event.data.includes('hello')))
+    assert.equal(events.at(-1).type, 'end')
+  } finally {
+    await fixture.cleanup()
+  }
+})
+
+test('allows session recording to be disabled', async () => {
+  const fixture = await setup({ recordSessions: false })
+  try {
+    const opened = await fixture.call('POST', { op: 'open', key: 'web' })
+    assert.equal(opened.status, 200)
+    assert.equal(opened.json.connection.recordPath, null)
+  } finally {
+    await fixture.cleanup()
+  }
+})
+
+test('computes SSH statistics and creates and reuses a summary session', async () => {
+  const fixture = await setup()
+  try {
+    const opened = await fixture.call('POST', { op: 'open', key: 'web' })
+    const id = opened.json.connection.id
+    await fixture.call('POST', { op: 'connection.write', id, data: 'echo hello\r' })
+    fixture.terminals[0].output.write('\r\nhello\r\n')
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    await fixture.call('POST', { op: 'connection.close', id })
+
+    const stats = await fixture.call('GET', null, '?stats=today')
+    assert.equal(stats.status, 200)
+    assert.equal(stats.json.stats.hosts.total, 2)
+    assert.equal(stats.json.stats.recording.sessions, 1)
+    assert.ok(stats.json.stats.recording.bytes > 0)
+    assert.equal(stats.json.stats.perHost[0].alias, 'web')
+    assert.equal(stats.json.stats.perHost[0].inputLines, 1)
+    assert.equal(stats.json.stats.recentSessions[0].commands, undefined)
+
+    const summary = await fixture.call('POST', { op: 'summarizePeriods' })
+    assert.equal(summary.status, 200)
+    assert.equal(summary.json.sessionId, 'summary-1')
+    assert.equal(summary.json.title, 'ssh-daily')
+    assert.equal(fixture.createdSessions.length, 1)
+    assert.equal(fixture.sessionPrompts.length, 3)
+    assert.match(fixture.sessionPrompts[0].content[0].text, /SSH 操作记录摘要/)
+    assert.match(fixture.sessionPrompts[0].content[0].text, /echo hello/)
+
+    const again = await fixture.call('POST', { op: 'summarizePeriods' })
+    assert.equal(again.status, 200)
+    assert.equal(again.json.sessionId, 'summary-1')
+    assert.equal(fixture.createdSessions.length, 1)
+    assert.equal(fixture.workspaceSessionIds.length, 1)
+    assert.equal(fixture.sessionPrompts.length, 6)
+  } finally {
+    await fixture.cleanup()
+  }
+})
+
+test('collects statistics when plugin config is omitted', async () => {
+  const fixture = await setup({}, { omitConfig: true })
+  try {
+    const stats = await fixture.call('GET', null, '?stats=today')
+    assert.equal(stats.status, 200)
+    assert.equal(stats.json.stats.period, 'today')
+    assert.equal(stats.json.stats.hosts.total, 2)
   } finally {
     await fixture.cleanup()
   }
