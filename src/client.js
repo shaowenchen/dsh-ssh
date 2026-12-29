@@ -115,6 +115,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'host.test': '测试',
       'host.testing': '测试中…',
       'host.details': '详情',
+      'host.list': '主机列表',
       'host.hideDetails': '收起',
       'host.lastConnected': '最近连接 {time}',
       'host.defaultUser': '默认用户',
@@ -373,6 +374,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'host.test': 'Test',
       'host.testing': 'Testing…',
       'host.details': 'Details',
+      'host.list': 'Host list',
       'host.hideDetails': 'Hide',
       'host.lastConnected': 'Last connected {time}',
       'host.defaultUser': 'default user',
@@ -1013,7 +1015,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-chip[data-active="true"]{border-color:var(--dsw-alias-brand-primary,#4d6bfe);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 8%,transparent);color:var(--dsw-alias-brand-primary,#4d6bfe)}
 .dshssh-chip[data-active="true"] b{color:var(--dsw-alias-brand-primary,#4d6bfe)}
 .dshssh-list{display:flex;flex-direction:column;gap:8px}
-.dshssh-workspace{display:flex;flex:1;align-items:stretch;min-height:0;min-width:0}
+.dshssh-workspace{position:relative;display:flex;flex:1;align-items:stretch;min-height:0;min-width:0}
+.dshssh-mobilehostsbtn{display:none}
+.dshssh-hostlistbackdrop{display:none}
 .dshssh-hostlist{display:flex;flex-direction:column;flex:none;width:clamp(220px,15vw,240px);max-width:42%;min-width:0;min-height:0;overflow:hidden;padding:0;border-right:.5px solid var(--dsw-alias-border-l2,#d0d0d0);background:var(--dsw-alias-bg-layer-1,#fff)}
 .dshssh-hostlist .dshssh-toolbar{flex:none;padding:10px;border-bottom:.5px solid var(--dsw-alias-border-l1,#e6e6e6)}
 .dshssh-hostlist .dshssh-search{max-width:none;flex:1 1 auto;height:32px;border-radius:8px;background:var(--dsw-alias-bg-base,#fafafa)}
@@ -1251,19 +1255,57 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-stats-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container (max-width:760px){
-  .dshssh-header{align-items:flex-start;flex-direction:column}
-  .dshssh-headactions{width:100%}
+  .dshssh-header{align-items:stretch;flex-direction:column;gap:6px;padding:6px 12px}
+  .dshssh-heading{width:100%}
+  .dshssh-sub{font-size:11px}
+  .dshssh-headactions{width:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;overscroll-behavior:contain}
+  .dshssh-headactions::-webkit-scrollbar{display:none}
+  .dshssh-header .dshssh-btn{flex:none;height:36px;padding:0 12px;font-size:13px;touch-action:manipulation}
+  .dshssh-mobilehostsbtn{display:inline-flex}
+  .dshssh-totpbar{margin:6px 12px 0;padding:6px 8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .dshssh-totpbar::-webkit-scrollbar{display:none}
+  .dshssh-totpitem{flex:none}
+  .dshssh-warnings{margin:6px 12px 0;padding:8px 10px}
   .dshssh-workspace{flex-direction:column}
-  .dshssh-hostlist{width:100%;max-width:none;max-height:220px;flex:none;border-right:0;border-bottom:.5px solid var(--dsw-alias-border-l2,#d0d0d0)}
+  .dshssh-hostlist{display:none;position:absolute;top:0;left:0;bottom:0;width:min(320px,88vw);max-width:none;height:100%;max-height:none;z-index:60;border-right:.5px solid var(--dsw-alias-border-l2,#d0d0d0);border-bottom:0;box-shadow:var(--dsw-elevation-panel,0 12px 34px rgba(0,0,0,.22))}
+  .dshssh-hostlist[data-open="true"]{display:flex}
+  .dshssh-hostlistbackdrop{display:block;position:absolute;inset:0;z-index:55;background:var(--dsw-alias-bg-mask-1,color-mix(in srgb,#000 38%,transparent))}
+  .dshssh-hostlist .dshssh-toolbar{padding:8px}
+  .dshssh-hostlist .dshssh-search{height:40px}
+  .dshssh-searchinput,.dshssh-input,.dshssh-textarea,.dshssh-askselect{font-size:16px}
+  .dshssh-input{height:40px}
+  .dshssh-askselect{height:40px;max-width:none;width:100%}
+  .dshssh-hostlistitem{padding:9px 10px;border-radius:8px}
+  .dshssh-hostlistalias{font-size:14px}
+  .dshssh-hostlistendpoint{font-size:12px}
   .dshssh-detailpane{flex:1;min-height:0}
-  .dshssh-detailbody[data-mode="host"],.dshssh-detailbody[data-mode="stats"]{padding:12px}
+  .dshssh-detailbody[data-mode="host"],.dshssh-detailbody[data-mode="stats"]{padding:10px}
+  .dshssh-tabs{padding:6px 8px;gap:6px}
+  .dshssh-tabmain{height:36px;padding:0 6px 0 10px}
+  .dshssh-tabclose{width:30px;height:30px}
+  .dshssh-tab-add{width:34px;height:36px}
+  .dshssh-hostdetailhead{padding:12px}
+  .dshssh-hostdetailactions{width:100%}
+  .dshssh-hostdetailactions .dshssh-btn{flex:1 1 auto;min-width:92px}
   .dshssh-details{padding:14px}
+  .dshssh-termhead{padding:6px 10px;gap:6px}
+  .dshssh-termactions{gap:4px}
+  .dshssh-termview .dshssh-btn-sm,.dshssh-askhead .dshssh-btn-sm{height:32px}
+  .dshssh-askhead{padding:8px 10px;gap:6px}
+  .dshssh-asktargetpick{flex:1 1 100%;max-width:none}
+  .dshssh-footer{padding:6px 10px}
+  .dshssh-action-error{margin:0 10px 8px}
+  .dshssh-modalbackdrop{padding:12px}
+  .dshssh-modal{max-height:calc(100dvh - 24px)}
+  .dshssh-modal-head{padding:12px 14px 0}
+  .dshssh-modal-body{padding:12px 14px 14px}
   .dshssh-detail-grid{grid-template-columns:minmax(96px,130px) minmax(0,1fr)}
   .dshssh-stats-actions{width:100%}
   .dshssh-stats-actions .dshssh-segmented{width:100%}
   .dshssh-stats-actions .dshssh-segbtn{flex:1}
   .dshssh-recitem{grid-template-columns:80px minmax(0,1fr)}
   .dshssh-recmeta,.dshssh-recfile{grid-column:2}
+  .dshssh-root button,.dshssh-root select{touch-action:manipulation}
 }
 @media (prefers-reduced-motion: reduce){
   .dshssh-spinner,.dshssh-spin{animation:none}
@@ -2940,6 +2982,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const [scrollTarget, setScrollTarget] = useState(null)
       const [selectedTab, setSelectedTab] = useState('hosts')
       const [selectedHostKey, setSelectedHostKey] = useState(null)
+      const [hostListOpen, setHostListOpen] = useState(true)
       const [confirmState, setConfirmState] = useState(null)
       const [connectionMenu, setConnectionMenu] = useState(null)
       const [connectionHosts, setConnectionHosts] = useState({})
@@ -3973,6 +4016,12 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             })))),
         h('div', { className: 'dshssh-headactions' },
           h('button', {
+            type: 'button', className: 'dshssh-btn dshssh-btn-ghost dshssh-mobilehostsbtn',
+            title: t('host.list'), 'aria-label': t('host.list'),
+            'data-active': hostListOpen,
+            onClick: () => setHostListOpen((value) => !value),
+          }, h(IconServer, { size: 15 }), t('host.list')),
+          h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
             onClick: () => void refresh(), disabled: refreshing,
           }, h(IconRefresh, { size: 15, spinning: refreshing }), t('action.refresh')),
@@ -4053,6 +4102,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         const selectHost = (host) => {
           setSelectedHostKey(host.key)
           setSelectedTab('hosts')
+          setHostListOpen(false)
           setStatsOpen(false)
           setAskHostKey(null)
           setAskPendingQuote(null)
@@ -4230,7 +4280,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               onClick: () => void removeHost(selectedHost),
             }, h(IconTrash, { size: 13 }), t('host.remove')))))
 
-      const hostListPane = h('aside', { className: 'dshssh-hostlist' },
+      const hostListPane = h('aside', {
+        className: 'dshssh-hostlist',
+        'data-open': hostListOpen ? 'true' : undefined,
+      },
         toolbar,
         content)
       const detailPane = statsOpen
@@ -4279,7 +4332,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         },
           h('div', { className: 'dshssh-page' },
             header, totpBar, warnings,
-            h('div', { className: 'dshssh-workspace' }, hostListPane, detailPane),
+            h('div', { className: 'dshssh-workspace' },
+              hostListOpen && h('div', {
+                className: 'dshssh-hostlistbackdrop',
+                'aria-hidden': 'true',
+                onClick: () => setHostListOpen(false),
+              }),
+              hostListPane,
+              detailPane),
             footer,
             notice && h('div', { className: 'dshssh-action-error', role: 'alert' },
               h('span', { className: 'dshssh-action-error-text' }, notice.text),
