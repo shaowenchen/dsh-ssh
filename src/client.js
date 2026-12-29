@@ -1019,9 +1019,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-mobilehostsbtn{display:none}
 .dshssh-hostlistbackdrop{display:none}
 .dshssh-hostlist{display:flex;flex-direction:column;flex:none;width:clamp(220px,15vw,240px);max-width:42%;min-width:0;min-height:0;overflow:hidden;padding:0;border-right:.5px solid var(--dsw-alias-border-l2,#d0d0d0);background:var(--dsw-alias-bg-layer-1,#fff)}
-.dshssh-hostlist .dshssh-toolbar{flex:none;padding:10px;border-bottom:.5px solid var(--dsw-alias-border-l1,#e6e6e6)}
+.dshssh-hostlist .dshssh-toolbar{flex:none;padding:8px;border-bottom:.5px solid var(--dsw-alias-border-l1,#e6e6e6)}
 .dshssh-hostlist .dshssh-search{max-width:none;flex:1 1 auto;height:32px;border-radius:8px;background:var(--dsw-alias-bg-base,#fafafa)}
-.dshssh-hostlist .dshssh-list{flex:1;min-height:0;overflow-y:auto;padding:6px;gap:2px}
+.dshssh-hostlist .dshssh-list{flex:1;min-height:0;overflow-y:auto;padding:8px;gap:2px}
 .dshssh-hostlist .dshssh-empty{flex:1;min-height:0;overflow:auto;border:0;border-radius:0;background:transparent;padding:20px 12px;justify-content:center}
 .dshssh-hostlistitem{display:flex;align-items:flex-start;gap:7px;width:100%;min-width:0;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .12s ease}
 .dshssh-hostlistitem:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3)}
