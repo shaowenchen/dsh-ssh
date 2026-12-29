@@ -647,6 +647,62 @@ test('binds Ask sessions to their host for ssh_manage and prompt context', async
   }
 })
 
+test('runs ssh_manage exec inside the selected live connection tab', async () => {
+  const fixture = await setup()
+  try {
+    const ask = await fixture.call('POST', { op: 'ensureAsk', key: 'web' })
+    assert.equal(ask.status, 200)
+    const sessionId = ask.json.sessionId
+    const opened = await fixture.call('POST', { op: 'open', key: 'web' })
+    assert.equal(opened.status, 200)
+    const connectionId = opened.json.connection.id
+
+    const bound = await fixture.call('POST', { op: 'setAskConnection', key: 'web', connectionId })
+    assert.equal(bound.status, 200)
+    assert.equal(bound.json.connectionId, connectionId)
+    const wrongHost = await fixture.call('POST', {
+      op: 'setAskConnection',
+      key: 'bastion',
+      connectionId,
+    })
+    assert.equal(wrongHost.status, 400)
+
+    const tool = fixture.getTool()
+    const pending = tool.execute(
+      { action: 'exec', command: 'echo hello' },
+      { signal: new AbortController().signal, agent: { id: sessionId } },
+    )
+    const handle = fixture.terminals[0]
+    for (let attempt = 0; attempt < 100 && handle.writes.length === 0; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5))
+    }
+    assert.equal(handle.writes.length, 1)
+    const written = handle.writes[0]
+    assert.match(written, /__DSH_SSH_BEGIN_%s__/)
+    assert.match(written, /__DSH_SSH_END_%s__:%s/)
+    const token = /__DSH_SSH_BEGIN_%s__\\n' '([^']+)'/.exec(written)?.[1]
+    assert.ok(token)
+    const script = Buffer.from(
+      /__dsh_script=\$\(printf %s '([^']+)'/.exec(written)?.[1] ?? '',
+      'base64',
+    ).toString('utf8')
+    assert.equal(script, 'echo hello')
+
+    // Simulate the terminal echo plus the shell's marker-framed output.
+    handle.output.write(`user@host:~$ ${written}`)
+    handle.output.write(`\r\n__DSH_SSH_BEGIN_${token}__\r\nhello\r\n__DSH_SSH_END_${token}__:0\r\n`)
+    const result = await pending
+    assert.equal(result.ok, true)
+    assert.equal(result.exitCode, 0)
+    assert.equal(result.output, 'hello')
+    assert.equal(result.connectionId, connectionId)
+    assert.equal(result.alias, 'web')
+    assertLossless(result)
+  } finally {
+    await fixture.cleanup()
+  }
+})
+
 test('collects statistics when plugin config is omitted', async () => {
   const fixture = await setup({}, { omitConfig: true })
   try {

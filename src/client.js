@@ -2962,6 +2962,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const rootRef = useRef(null)
       const confirmResolve = useRef(null)
       const transcriptRef = useRef(null)
+      const askConnectionTargetRef = useRef('')
 
       const themeHook = typeof useTheme === 'function' ? useTheme : null
       const theme = themeHook ? themeHook((value) => value) : undefined
@@ -3094,6 +3095,23 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           return next
         })
       }, [data.connections, snapshot.status])
+
+      useEffect(() => {
+        if (!selectedHostKey || askHostKey !== selectedHostKey) return
+        const hostConnections = data.connections.filter((connection) => connection.hostKey === selectedHostKey)
+        const target = hostConnections.find((connection) => connection.id === askTargets[selectedHostKey])
+          || hostConnections.find((connection) => connection.id === selectedTab)
+          || hostConnections.find((connection) => connection.state === 'running')
+          || hostConnections[0]
+        const signature = `${selectedHostKey}:${target?.id || ''}`
+        if (askConnectionTargetRef.current === signature) return
+        askConnectionTargetRef.current = signature
+        void source.post({
+          op: 'setAskConnection',
+          key: selectedHostKey,
+          connectionId: target?.id || null,
+        }).catch(() => {})
+      }, [selectedHostKey, askHostKey, askTargets, selectedTab, data.connections, source])
 
       useEffect(() => {
         if (typeof document === 'undefined') return undefined
@@ -3489,6 +3507,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               setAskPendingQuote(null)
               setAskError(null)
             }
+            setAskTargets((previous) => {
+              if (!previous[oldKey]) return previous
+              const next = { ...previous }
+              next[payload.key] = next[oldKey]
+              delete next[oldKey]
+              return next
+            })
             if (oldIds.has(selectedTab)) setSelectedTab('hosts')
           }
           if (!connectAfter) {
@@ -3704,6 +3729,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           || hostConnections.find((connection) => connection.state === 'running')
           || hostConnections[0]
       })()
+      const askTargetLabel = askTargetConnection
+        ? (connectionHosts[askTargetConnection.id] || askTargetConnection.alias)
+        : selectedHost?.alias
       const askConnectionChoices = connections.map((connection) => {
         const stateText = connectionStateText(t, connection.state)
         const hostLabel = connectionHosts[connection.id] || connection.alias
@@ -3873,7 +3901,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const askPane = askActive && h('div', { className: 'dshssh-askview' },
         h('div', { className: 'dshssh-askhead' },
           h('span', { className: 'dshssh-asktitle' },
-            `${selectedHost?.alias} · ${t('ask.title')}`),
+            `${askTargetLabel} · ${t('ask.title')}`),
           h('label', { className: 'dshssh-asktargetpick' },
             h('span', { className: 'dshssh-asktargetlabel' }, t('ask.hostTab')),
             h('select', {
