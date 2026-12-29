@@ -23,6 +23,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'panel.title': 'SSH',
       'panel.subtitle': '{count} 台主机 · {config}',
       'panel.backToList': '返回列表',
+      'panel.selectHost': '从左侧选择一台主机',
       'panel.loading': '正在读取 SSH 配置…',
       'panel.loadError': '读取失败：{message}',
       'panel.retry': '重试',
@@ -274,6 +275,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'panel.title': 'SSH',
       'panel.subtitle': '{count} hosts · {config}',
       'panel.backToList': 'Back to list',
+      'panel.selectHost': 'Select a host from the list',
       'panel.loading': 'Reading the SSH configuration…',
       'panel.loadError': 'Could not read the configuration: {message}',
       'panel.retry': 'Retry',
@@ -915,7 +917,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
     const CSS = xtermCss + `
 .dshssh-root{container-type:inline-size;min-width:0;width:100%;height:100%;overflow:auto;box-sizing:border-box;background:var(--dsw-alias-bg-base,#fafafa);color:var(--dsw-alias-label-primary,#1a1a1a);font-size:14px;line-height:1.5;font-family:var(--dsw-font-family,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif);-webkit-font-smoothing:antialiased}
 .dshssh-root *{box-sizing:border-box}
-.dshssh-page{max-width:1200px;margin:0 auto;padding:28px 32px 56px;display:flex;flex-direction:column;gap:16px}
+.dshssh-page{max-width:1400px;margin:0 auto;padding:28px 32px 56px;display:flex;flex-direction:column;gap:16px}
 .dshssh-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .dshssh-heading{display:flex;align-items:center;gap:12px;min-width:0}
 .dshssh-logo{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--dsw-alias-bg-layer-2,#f0f1f3);border:1px solid var(--dsw-alias-border-l1,#e6e6e6);color:var(--dsw-alias-brand-primary,#4d6bfe)}
@@ -954,6 +956,33 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-chip[data-active="true"]{border-color:var(--dsw-alias-brand-primary,#4d6bfe);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 8%,transparent);color:var(--dsw-alias-brand-primary,#4d6bfe)}
 .dshssh-chip[data-active="true"] b{color:var(--dsw-alias-brand-primary,#4d6bfe)}
 .dshssh-list{display:flex;flex-direction:column;gap:8px}
+.dshssh-workspace{display:grid;grid-template-columns:minmax(220px,260px) minmax(0,1fr);align-items:start;min-width:0}
+.dshssh-hostlist{position:sticky;top:12px;display:flex;flex-direction:column;gap:10px;min-width:0;max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px);overflow:auto;padding-right:14px;border-right:1px solid var(--dsw-alias-border-l1,#e6e6e6)}
+.dshssh-hostlist .dshssh-toolbar{flex:none}
+.dshssh-hostlist .dshssh-search{max-width:none;flex:1 1 auto}
+.dshssh-hostlist .dshssh-list{gap:2px}
+.dshssh-hostlistitem{display:flex;align-items:flex-start;gap:8px;width:100%;min-width:0;padding:8px 9px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .12s ease}
+.dshssh-hostlistitem:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3)}
+.dshssh-hostlistitem[data-active="true"]{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 10%,transparent)}
+.dshssh-hostlistdot{width:7px;height:7px;margin-top:6px;border-radius:50%;flex:none;background:var(--dsw-alias-label-tertiary,#b0b0b0)}
+.dshssh-hostlistdot[data-state="running"]{background:var(--dsw-alias-state-success-primary,#2f8f46)}
+.dshssh-hostlistdot[data-state="failed"]{background:var(--dsw-alias-state-error-primary,#e5484d)}
+.dshssh-hostlistdot[data-state="connecting"]{background:var(--dsw-alias-brand-primary,#4d6bfe)}
+.dshssh-hostlistmain{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.dshssh-hostlistalias{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary,#1a1a1a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dshssh-hostlistendpoint{font-size:11px;color:var(--dsw-alias-label-tertiary,#8a8a8a);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dshssh-hostlistmeta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:2px}
+.dshssh-hostlistcount{font-size:10.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a);white-space:nowrap}
+.dshssh-detailpane{min-width:0;padding-left:20px;display:flex;flex-direction:column;gap:12px}
+.dshssh-hostdetail{display:flex;flex-direction:column;min-width:0;border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:14px;background:var(--dsw-alias-bg-layer-1,#fff);overflow:hidden}
+.dshssh-hostdetailhead{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 18px}
+.dshssh-hostdetailtitlewrap{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 240px}
+.dshssh-hostdetailtitleline{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.dshssh-hostdetailtitle{margin:0;font-size:17px;font-weight:650;color:var(--dsw-alias-label-primary,#1a1a1a);overflow-wrap:anywhere}
+.dshssh-hostdetailendpoint{color:var(--dsw-alias-label-secondary,#6b6b6b)}
+.dshssh-hostdetailactions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dshssh-hostdetail .dshssh-details{padding:16px 18px 18px}
+.dshssh-hostdetail .dshssh-detail-actions{display:none}
 .dshssh-item{background:var(--dsw-alias-bg-layer-1,#fff);border:1px solid var(--dsw-alias-border-l1,#e6e6e6);border-radius:14px;overflow:hidden;transition:border-color .15s ease}
 .dshssh-item:hover{border-color:var(--dsw-alias-border-l2,#d0d0d0)}
 .dshssh-row{display:flex;align-items:flex-start;gap:10px;padding:13px 14px;min-width:0}
@@ -1077,6 +1106,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-tabdot[data-state="exited"],.dshssh-tabdot[data-state="closed"]{background:var(--dsw-alias-label-tertiary,#8a8a8a)}
 .dshssh-tabdot[data-state="failed"]{background:var(--dsw-alias-state-error-primary,#e5484d)}
 .dshssh-tabdot[data-state="ask"]{background:var(--dsw-alias-brand-primary,#4d6bfe)}
+.dshssh-tabdot[data-state="host"]{background:var(--dsw-alias-label-tertiary,#8a8a8a)}
 .dshssh-tablabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .dshssh-tabstate{font-size:10.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a);white-space:nowrap}
 .dshssh-tabclose{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-right:4px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary,#8a8a8a);cursor:pointer;flex:none}
@@ -1153,8 +1183,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-page{padding:18px 14px 40px;gap:12px}
   .dshssh-header{align-items:flex-start;flex-direction:column}
   .dshssh-headactions{width:100%}
-  .dshssh-row{flex-wrap:wrap;padding-right:12px}
-  .dshssh-actions{width:100%;justify-content:flex-start;padding-left:0}
+  .dshssh-workspace{grid-template-columns:minmax(0,1fr)}
+  .dshssh-hostlist{position:static;max-height:260px;padding-right:0;padding-bottom:10px;border-right:0;border-bottom:1px solid var(--dsw-alias-border-l1,#e6e6e6)}
+  .dshssh-detailpane{padding-left:0;padding-top:12px}
   .dshssh-details{padding:14px}
   .dshssh-detail-grid{grid-template-columns:minmax(96px,130px) minmax(0,1fr)}
   .dshssh-stats-actions{width:100%}
@@ -1703,23 +1734,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 
     /* ---------- host details ---------- */
 
-    function testMessage(t, state) {
-      if (!state) return null
-      if (state.status === 'running') return { tone: 'neutral', text: t('test.running'), spinner: true }
-      if (state.status === 'error') return { tone: 'error', text: t('test.failed', { detail: state.error }) }
-      const result = state.result ?? {}
-      if (result.reachable) return { tone: 'success', text: t('test.reachable', { ms: result.durationMs }) }
-      if (result.timedOut) return { tone: 'warn', text: t('test.timedOut', { ms: result.durationMs }) }
-      const detail = (result.stderr || '').trim().split('\n').filter(Boolean).pop()
-        || result.spawnError
-        || t('test.exit', { code: result.exitCode ?? '?' })
-      if (/(permission denied|publickey|password|authentication|host key verification failed)/i.test(detail)) {
-        return { tone: 'warn', text: t('test.authRequired', { detail: detail.slice(0, 220) }) }
-      }
-      return { tone: 'error', text: t('test.failed', { detail: detail.slice(0, 220) }) }
-    }
-
-    function HostDetails({ host, t, testState, onSavePref, onTest, onRun, onCopy, onRemove }) {
+    function HostDetails({ host, t, onSavePref }) {
       const [note, setNote] = useState(host.note || '')
       const [tags, setTags] = useState((host.tags ?? []).join(', '))
       const [saving, setSaving] = useState(false)
@@ -1756,21 +1771,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           optionRows.push([option.label, option.value])
         }
       }
-      const test = testMessage(t, testState)
       return h('div', { className: 'dshssh-details' },
-        h('div', { className: 'dshssh-detail-actions' },
-          h('button', { type: 'button', className: 'dshssh-btn dshssh-btn-sm', onClick: () => onTest(host) }, t('host.testConnection')),
-          h('button', { type: 'button', className: 'dshssh-btn dshssh-btn-sm', onClick: () => onRun(host) }, h(IconPlay, { size: 13 }), t('host.runCommand')),
-          h('button', { type: 'button', className: 'dshssh-btn dshssh-btn-sm', onClick: () => onCopy(host) }, h(IconCopy, { size: 13 }), t('action.copyCommand')),
-          h('button', {
-            type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-danger',
-            'aria-label': t('host.removeLabel', { alias: host.alias }),
-            onClick: () => onRemove(host),
-          }, t('host.remove'))),
-        test && h('div', {
-          className: 'dshssh-testline', 'data-tone': test.tone === 'neutral' ? undefined : test.tone, role: 'status',
-        }, test.spinner ? h(Spinner) : null, test.text),
-        h('div', { className: 'dshssh-hint' }, t('test.hint')),
         h('div', { className: 'dshssh-details-section' },
           h('div', { className: 'dshssh-details-title' }, t('host.command')),
           h('div', { className: 'dshssh-mono' }, host.command)),
@@ -1810,60 +1811,41 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               saved && h('span', { className: 'dshssh-saved', role: 'status' }, t('host.saved'))))))
     }
 
-    function HostRow({
-      host, t, connecting, connectingAny, existingConnection,
-      connectionCount,
-      onConnect, onCloseAll, onDuplicate, onEdit, onRemove,
+    function HostListItem({
+      host, t, active, connecting, connectingAny, existingConnection,
+      connectionCount, onSelect,
     }) {
-      const title = host.alias
-      return h('div', {
-        className: 'dshssh-item',
+      const statusText = connecting
+        ? t('host.connecting')
+        : existingConnection
+          ? connectionStateText(t, existingConnection.state)
+          : null
+      return h('button', {
+        type: 'button',
+        className: 'dshssh-hostlistitem',
+        'aria-current': active ? 'page' : undefined,
+        'data-active': active,
+        'data-connecting': connecting || undefined,
         id: `dshssh-row-${encodeURIComponent(host.key)}`,
+        onClick: () => onSelect(host),
       },
-        h('div', { className: 'dshssh-row' },
-          h('div', { className: 'dshssh-itemmain' },
-            h('div', { className: 'dshssh-titleline' },
-              h('span', { className: 'dshssh-aliasbtn', title }, host.alias),
-              host.source === 'adhoc' && h('span', { className: 'dshssh-pill' }, t('badge.manual')),
-              host.proxyJump && h('span', { className: 'dshssh-pill' }, t('badge.jump', { jump: host.proxyJump })),
-              existingConnection && h('span', {
-                className: 'dshssh-pill', 'data-state': existingConnection.state,
-              }, connectionStateText(t, existingConnection.state)),
-              ...(host.tags ?? []).map((tag) => h('span', { className: 'dshssh-tag', key: tag }, tag))),
-            h('div', { className: 'dshssh-subline' },
-              h('span', { className: 'dshssh-mono' }, `${host.hostname}${host.port && host.port !== 22 ? `:${host.port}` : ''}`),
-              h('span', null, host.user || t('host.defaultUser')),
-              host.lastConnectedAt && h('span', null, t('host.lastConnected', { time: formatDateTime(host.lastConnectedAt) }))),
-            host.note && h('div', { className: 'dshssh-note' }, host.note)),
-          h('div', { className: 'dshssh-actions' },
-            h('button', {
-              type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-primary',
-              disabled: connecting || connectingAny, onClick: () => onConnect(host),
-            }, connecting ? h(React.Fragment, null, h(Spinner), t('host.connecting'))
-              : h(React.Fragment, null, h(IconPlay, { size: 12 }),
-                t(connectionCount > 0 ? 'host.open' : 'host.connect'))),
-            connectionCount > 0 && h('button', {
-              type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
-              'aria-label': t('host.closeAllLabel', { alias: host.alias, count: connectionCount }),
-              title: t('host.closeAllLabel', { alias: host.alias, count: connectionCount }),
-              onClick: () => onCloseAll(host),
-            }, h(IconPower, { size: 13 }), t('host.closeConnection')),
-            h('div', { className: 'dshssh-actiongroup' },
-              h('button', {
-                type: 'button', className: 'dshssh-actionbtn',
-                'aria-label': t('host.duplicateLabel', { alias: host.alias }),
-                onClick: () => onDuplicate(host),
-              }, h(IconCopy), t('host.duplicate')),
-              host.source !== 'adhoc' && h('button', {
-                type: 'button', className: 'dshssh-actionbtn',
-                'aria-label': t('host.editLabel', { alias: host.alias }),
-                onClick: () => onEdit(host),
-              }, h(IconEdit), t('host.edit')),
-              h('button', {
-                type: 'button', className: 'dshssh-actionbtn', 'data-tone': 'danger',
-                'aria-label': t('host.removeLabel', { alias: host.alias }),
-                onClick: () => onRemove(host),
-              }, h(IconTrash), t('host.remove'))))))
+      h('span', {
+        className: 'dshssh-hostlistdot',
+        'data-state': connecting ? 'connecting' : existingConnection?.state ?? 'idle',
+        'aria-hidden': 'true',
+      }),
+      h('span', { className: 'dshssh-hostlistmain' },
+        h('span', { className: 'dshssh-hostlistalias' }, host.alias),
+        h('span', { className: 'dshssh-hostlistendpoint dshssh-mono' },
+          `${host.user ? `${host.user}@` : ''}${host.hostname}${host.port && host.port !== 22 ? `:${host.port}` : ''}`),
+        (statusText || connectionCount > 0 || host.proxyJump) && h('span', { className: 'dshssh-hostlistmeta' },
+          host.proxyJump && h('span', { className: 'dshssh-pill' }, t('badge.jump', { jump: host.proxyJump })),
+          statusText && h('span', {
+            className: 'dshssh-pill',
+            'data-state': connecting ? 'connecting' : existingConnection?.state,
+          }, statusText),
+          connectionCount > 0 && h('span', { className: 'dshssh-hostlistcount' },
+            t('footer.connections', { count: connectionCount })))))
     }
 
     /* ---------- main panel ---------- */
@@ -2847,6 +2829,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const [notice, setNotice] = useState(null)
       const [scrollTarget, setScrollTarget] = useState(null)
       const [selectedTab, setSelectedTab] = useState('hosts')
+      const [selectedHostKey, setSelectedHostKey] = useState(null)
       const [confirmState, setConfirmState] = useState(null)
       const [connectionMenu, setConnectionMenu] = useState(null)
       const [totpCodes, setTotpCodes] = useState({})
@@ -2858,7 +2841,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const [statsNonce, setStatsNonce] = useState(0)
       const [summaryBusy, setSummaryBusy] = useState(false)
       const [summaryMessage, setSummaryMessage] = useState(null)
-      const [askConnectionId, setAskConnectionId] = useState(null)
+      const [askHostKey, setAskHostKey] = useState(null)
       const [askSessions, setAskSessions] = useState({})
       const [askPendingQuote, setAskPendingQuote] = useState(null)
       const [askBusyKey, setAskBusyKey] = useState('')
@@ -2891,10 +2874,27 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       useEffect(() => {
         if (snapshot.status !== 'ready') return
         if (selectedTab === 'hosts') return
-        if (!data.connections.some((connection) => connection.id === selectedTab)) {
+        const connection = data.connections.find((item) => item.id === selectedTab)
+        if (!connection || (selectedHostKey && connection.hostKey !== selectedHostKey)) {
           setSelectedTab('hosts')
         }
-      }, [selectedTab, data.connections, snapshot.status])
+      }, [selectedTab, selectedHostKey, data.connections, snapshot.status])
+
+      useEffect(() => {
+        if (snapshot.status !== 'ready') return
+        if (selectedHostKey && data.hosts.some((host) => host.key === selectedHostKey)) return
+        const next = data.hosts[0]
+        if (next) {
+          setSelectedHostKey(next.key)
+          setSelectedTab('hosts')
+          setAskHostKey(null)
+          setAskPendingQuote(null)
+          setAskError(null)
+          setStatsOpen(false)
+        } else if (selectedHostKey !== null) {
+          setSelectedHostKey(null)
+        }
+      }, [snapshot.status, selectedHostKey, data.hosts])
 
       useEffect(() => {
         const root = rootRef.current
@@ -2924,20 +2924,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }, [connectionMenu, data.connections])
 
       useEffect(() => {
-        if (!askConnectionId || askConnectionId === selectedTab) return
-        setAskConnectionId(null)
+        if (!askHostKey || askHostKey === selectedHostKey) return
+        setAskHostKey(null)
         setAskPendingQuote(null)
         setAskError(null)
-      }, [selectedTab, askConnectionId])
-
-      useEffect(() => {
-        if (!askConnectionId) return
-        if (!data.connections.some((connection) => connection.id === askConnectionId)) {
-          setAskConnectionId(null)
-          setAskPendingQuote(null)
-          setAskError(null)
-        }
-      }, [askConnectionId, data.connections])
+      }, [askHostKey, selectedHostKey])
 
       useEffect(() => {
         if (!totpIds) {
@@ -3072,7 +3063,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           }
         } catch { /* Fullscreen exit is best effort. */ }
         setSelectedTab(connection.id)
-        setAskConnectionId(connection.id)
+        setSelectedHostKey(connection.hostKey)
+        setStatsOpen(false)
+        setAskHostKey(connection.hostKey)
         setAskPendingQuote({ hostKey: connection.hostKey, key, ...quote })
         setAskError(null)
         if (!askSessions[connection.hostKey] && askBusyKey !== connection.hostKey) {
@@ -3168,6 +3161,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         if (!options.forceNew) {
           const existing = data.connections.find((connection) => connection.hostKey === host.key && connection.state === 'running')
           if (existing) {
+            setSelectedHostKey(host.key)
+            setStatsOpen(false)
+            setAskHostKey(null)
+            setAskPendingQuote(null)
+            setAskError(null)
             setSelectedTab(existing.id)
             return { ok: true, existing: true }
           }
@@ -3175,6 +3173,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         setConnectingKey(host.key)
         try {
           const payload = await source.post({ op: 'open', key: host.key, cols: 140, rows: 40 })
+          setSelectedHostKey(host.key)
+          setStatsOpen(false)
+          setAskHostKey(null)
+          setAskPendingQuote(null)
+          setAskError(null)
           if (payload.connection?.id) setSelectedTab(payload.connection.id)
           if (!options.suppressNotices) showNotice('success', t('notice.connected', { alias: host.alias }))
           return { ok: true }
@@ -3187,6 +3190,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }
 
       const openHost = async (host) => {
+        setSelectedHostKey(host.key)
+        setStatsOpen(false)
+        setAskHostKey(null)
+        setAskPendingQuote(null)
+        setAskError(null)
         const hostConnections = data.connections
           .filter((connection) => connection.hostKey === host.key)
           .sort((left, right) => (right.createdAt ?? 0) - (left.createdAt ?? 0))
@@ -3227,6 +3235,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         setConnectingKey(connection.hostKey)
         try {
           const payload = await source.post({ op: 'open', key: connection.hostKey, cols: 140, rows: 40 })
+          setSelectedHostKey(connection.hostKey)
+          setStatsOpen(false)
+          setAskHostKey(null)
+          setAskPendingQuote(null)
+          setAskError(null)
           if (payload.connection?.id) setSelectedTab(payload.connection.id)
           if (connection.state !== 'running') {
             try { await source.post({ op: 'connection.close', id: connection.id }) } catch { /* Already gone. */ }
@@ -3259,7 +3272,15 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           const configFile = payload.configFile || data.configFile || '~/.ssh/config'
           setQuery('')
           setScrollTarget(payload.key)
-          if (payload.key !== oldKey && oldIds.has(selectedTab)) setSelectedTab(fallback?.id ?? 'hosts')
+          if (payload.key !== oldKey) {
+            if (selectedHostKey === oldKey) setSelectedHostKey(payload.key)
+            if (askHostKey === oldKey) {
+              setAskHostKey(payload.key)
+              setAskPendingQuote(null)
+              setAskError(null)
+            }
+            if (oldIds.has(selectedTab)) setSelectedTab('hosts')
+          }
           if (!connectAfter) {
             showNotice('success', t('notice.hostUpdated', { alias, configFile }))
             return
@@ -3298,6 +3319,12 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         const configFile = payload.configFile || data.configFile || '~/.ssh/config'
         setQuery('')
         setScrollTarget(payload.key)
+        setSelectedHostKey(payload.key)
+        setSelectedTab('hosts')
+        setStatsOpen(false)
+        setAskHostKey(null)
+        setAskPendingQuote(null)
+        setAskError(null)
         if (!connectAfter) {
           showNotice('success', t('notice.hostSaved', { alias, configFile }))
           return
@@ -3375,7 +3402,18 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         if (!confirmed) return
         try {
           await source.post({ op: 'removeHost', key: host.key })
-          if (targetIds.has(selectedTab)) setSelectedTab(fallback?.id ?? 'hosts')
+          if (selectedHostKey === host.key) {
+            setSelectedHostKey(null)
+            setSelectedTab('hosts')
+            setStatsOpen(false)
+          } else if (targetIds.has(selectedTab)) {
+            setSelectedTab(fallback?.id ?? 'hosts')
+          }
+          if (askHostKey === host.key) {
+            setAskHostKey(null)
+            setAskPendingQuote(null)
+            setAskError(null)
+          }
           showNotice('success', t('notice.removed', { alias: host.alias }))
         } catch (error) {
           showNotice('error', friendlyError(t, error))
@@ -3436,21 +3474,23 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const clearSearch = () => setQuery('')
 
       const connections = data.connections
-      const selectedConnection = selectedTab === 'hosts'
-        ? undefined
-        : connections.find((connection) => connection.id === selectedTab)
-      const activeHostKey = selectedConnection?.hostKey
-      const hostConnections = activeHostKey
-        ? connections.filter((connection) => connection.hostKey === activeHostKey)
+      const selectedHost = selectedHostKey
+        ? data.hosts.find((host) => host.key === selectedHostKey)
+        : undefined
+      const selectedConnection = selectedHost && selectedTab !== 'hosts'
+        ? connections.find((connection) => connection.id === selectedTab && connection.hostKey === selectedHost.key)
+        : undefined
+      const hostConnections = selectedHost
+        ? connections.filter((connection) => connection.hostKey === selectedHost.key)
         : []
-      const askActive = Boolean(selectedConnection && askConnectionId === selectedConnection.id)
+      const askActive = Boolean(selectedHost && askHostKey === selectedHost.key)
       const openAskTab = () => {
-        if (!selectedConnection || askConnectionId === selectedConnection.id) return
-        setAskConnectionId(selectedConnection.id)
+        if (!selectedHost || askActive) return
+        setAskHostKey(selectedHost.key)
         setAskPendingQuote(null)
         setAskError(null)
-        if (!askSessions[selectedConnection.hostKey] && askBusyKey !== selectedConnection.hostKey) {
-          ensureAskSession(selectedConnection.hostKey).catch(() => {})
+        if (!askSessions[selectedHost.key] && askBusyKey !== selectedHost.key) {
+          ensureAskSession(selectedHost.key).catch(() => {})
         }
       }
       const openConnectionMenu = (event, connection) => {
@@ -3472,8 +3512,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           'aria-label': `${label} — ${stateText}`,
           title: `${t('tab.connection', { alias: connection.alias })} — ${stateText}`,
           onClick: () => {
-            if (askConnectionId) {
-              setAskConnectionId(null)
+            if (askHostKey) {
+              setAskHostKey(null)
               setAskPendingQuote(null)
               setAskError(null)
             }
@@ -3501,8 +3541,28 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           onContextMenu: (event) => openConnectionMenu(event, connection),
         }, mainButton, closeButton)
       })
-      const askTab = selectedConnection && h('div', {
-        key: `ask:${selectedConnection.hostKey}`,
+      const detailsTab = selectedHost && h('div', {
+        key: `details:${selectedHost.key}`,
+        className: 'dshssh-tab',
+        'data-active': !askActive && selectedTab === 'hosts',
+        'data-state': 'host',
+      }, h('button', {
+        type: 'button', className: 'dshssh-tabmain',
+        'aria-current': !askActive && selectedTab === 'hosts' ? 'page' : undefined,
+        'aria-label': t('host.details'),
+        title: t('host.details'),
+        onClick: () => {
+          setSelectedTab('hosts')
+          if (askHostKey) {
+            setAskHostKey(null)
+            setAskPendingQuote(null)
+            setAskError(null)
+          }
+        },
+      }, h('span', { className: 'dshssh-tabdot', 'data-state': 'host', 'aria-hidden': 'true' }),
+      h('span', { className: 'dshssh-tablabel' }, t('host.details'))))
+      const askTab = selectedHost && h('div', {
+        key: `ask:${selectedHost.key}`,
         className: 'dshssh-tab',
         'data-active': askActive,
         'data-state': 'ask',
@@ -3518,27 +3578,26 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         type: 'button', className: 'dshssh-tab-add',
         'aria-label': t('connection.add'), title: t('connection.add'),
         onClick: () => {
-          const host = data.hosts.find((item) => item.key === activeHostKey)
-          if (host) void connectHost(host, { forceNew: true })
+          if (selectedHost) void connectHost(selectedHost, { forceNew: true })
         },
       }, h(IconPlus, { size: 14 }))
-      const tabs = selectedConnection && h('div', {
+      const tabs = selectedHost && h('div', {
         className: 'dshssh-tabs', role: 'group', 'aria-label': t('tab.label'),
-      }, connectionTabs, askTab, addTab)
+      }, detailsTab, connectionTabs, askTab, addTab)
 
-      const askSessionId = selectedConnection ? askSessions[selectedConnection.hostKey] || '' : ''
-      const askBusy = Boolean(selectedConnection && askBusyKey === selectedConnection.hostKey)
+      const askSessionId = selectedHost ? askSessions[selectedHost.key] || '' : ''
+      const askBusy = Boolean(selectedHost && askBusyKey === selectedHost.key)
       const askBody = askSessionId
         ? h(EmbeddedAskSession, {
-          key: `${selectedConnection.hostKey}:${askSessionId}`,
-          hostKey: selectedConnection.hostKey,
+          key: `${selectedHost.key}:${askSessionId}`,
+          hostKey: selectedHost.key,
           sessionId: askSessionId,
           t,
           sessionsService,
           conversationService,
           renderFactorySlot,
           SessionProvider,
-          pendingQuote: askPendingQuote && askPendingQuote.hostKey === selectedConnection.hostKey
+          pendingQuote: askPendingQuote && askPendingQuote.hostKey === selectedHost.key
             ? askPendingQuote
             : null,
           onQuoteApplied: handleAskQuoteApplied,
@@ -3552,15 +3611,15 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               h('button', {
                 type: 'button', className: 'dshssh-btn dshssh-btn-primary',
                 onClick: () => {
-                  if (selectedConnection) {
-                    void ensureAskSession(selectedConnection.hostKey).catch(() => {})
+                  if (selectedHost) {
+                    void ensureAskSession(selectedHost.key).catch(() => {})
                   }
                 },
               }, t('panel.retry'))))
       const askPane = askActive && h('div', { className: 'dshssh-askview' },
         h('div', { className: 'dshssh-askhead' },
           h('span', { className: 'dshssh-asktitle' },
-            `${selectedConnection.alias} · ${t('ask.title')}`),
+            `${selectedHost?.alias} · ${t('ask.title')}`),
           askSessionId && h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
             onClick: () => source.openSession(askSessionId),
@@ -3616,13 +3675,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               config: data.configFile || '~/.ssh/config',
             })))),
         h('div', { className: 'dshssh-headactions' },
-          (selectedConnection || statsOpen) && h('button', {
-            type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
-            onClick: () => {
-              setStatsOpen(false)
-              setSelectedTab('hosts')
-            },
-          }, h(IconArrowLeft, { size: 15 }), t('panel.backToList')),
           h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
             onClick: () => void refresh(), disabled: refreshing,
@@ -3631,7 +3683,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
             'data-active': statsOpen,
             onClick: () => {
-              if (statsOpen) setStatsNonce((value) => value + 1)
+              setConnectionMenu(null)
+              if (statsOpen) setStatsOpen(false)
               else {
                 setStatsOpen(true)
                 setSummaryMessage(null)
@@ -3691,6 +3744,15 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           h('div', { className: 'dshssh-empty-actions' },
             h('button', { type: 'button', className: 'dshssh-btn', onClick: clearSearch }, t('search.clear'))))
       } else {
+        const selectHost = (host) => {
+          setSelectedHostKey(host.key)
+          setSelectedTab('hosts')
+          setStatsOpen(false)
+          setAskHostKey(null)
+          setAskPendingQuote(null)
+          setAskError(null)
+          setConnectionMenu(null)
+        }
         content = h('div', { className: 'dshssh-list' },
           filtered.map((host) => {
             const hostConnections = connections
@@ -3698,19 +3760,16 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               .sort((left, right) => (right.createdAt ?? 0) - (left.createdAt ?? 0))
             const runningConnection = hostConnections.find((connection) => connection.state === 'running')
             const existingConnection = runningConnection ?? hostConnections[0]
-            return h(HostRow, {
+            return h(HostListItem, {
               key: host.key,
               host,
               t,
+              active: selectedHostKey === host.key,
               connecting: connectingKey === host.key,
               connectingAny: connectingKey !== null,
               existingConnection,
               connectionCount: hostConnections.length,
-              onConnect: (target) => void openHost(target),
-              onDuplicate: (target) => openCopy(target),
-              onEdit: (target) => openEdit(target),
-              onRemove: (target) => void removeHost(target),
-              onCloseAll: (target) => void closeAllHostConnections(target),
+              onSelect: selectHost,
             })
           }))
       }
@@ -3810,33 +3869,99 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         }
       }
 
+      const hostConnecting = selectedHost ? connectingKey === selectedHost.key : false
+      const hostConnectionsSorted = selectedHost
+        ? hostConnections.slice().sort((left, right) => (right.createdAt ?? 0) - (left.createdAt ?? 0))
+        : []
+      const hostStatusConnection = hostConnectionsSorted.find((connection) => connection.state === 'running')
+        ?? hostConnectionsSorted[0]
+      const hostOverview = selectedHost && h('div', { className: 'dshssh-hostdetail' },
+        h('div', { className: 'dshssh-hostdetailhead' },
+          h('div', { className: 'dshssh-hostdetailtitlewrap' },
+            h('div', { className: 'dshssh-hostdetailtitleline' },
+              h('h2', { className: 'dshssh-hostdetailtitle' }, selectedHost.alias),
+              selectedHost.source === 'adhoc' && h('span', { className: 'dshssh-pill' }, t('badge.manual')),
+              selectedHost.proxyJump && h('span', { className: 'dshssh-pill' },
+                t('badge.jump', { jump: selectedHost.proxyJump })),
+              hostStatusConnection && h('span', {
+                className: 'dshssh-pill', 'data-state': hostStatusConnection.state,
+              }, connectionStateText(t, hostStatusConnection.state)),
+              hostConnections.length > 0 && h('span', { className: 'dshssh-hostlistcount' },
+                t('footer.connections', { count: hostConnections.length })),
+              ...(selectedHost.tags ?? []).map((tag) => h('span', { className: 'dshssh-tag', key: tag }, tag))),
+            h('div', { className: 'dshssh-hostdetailendpoint dshssh-mono' },
+              `${selectedHost.user ? `${selectedHost.user}@` : ''}${selectedHost.hostname}${selectedHost.port && selectedHost.port !== 22 ? `:${selectedHost.port}` : ''}`),
+            selectedHost.lastConnectedAt && h('div', { className: 'dshssh-hint' },
+              t('host.lastConnected', { time: formatDateTime(selectedHost.lastConnectedAt) }))),
+          h('div', { className: 'dshssh-hostdetailactions' },
+            h('button', {
+              type: 'button', className: 'dshssh-btn dshssh-btn-primary',
+              disabled: hostConnecting || connectingKey !== null,
+              onClick: () => void openHost(selectedHost),
+            }, hostConnecting
+              ? h(React.Fragment, null, h(Spinner), t('host.connecting'))
+              : h(React.Fragment, null, h(IconPlay, { size: 13 }),
+                t(hostConnections.length > 0 ? 'host.open' : 'host.connect'))),
+            hostConnections.length > 0 && h('button', {
+              type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
+              'aria-label': t('host.closeAllLabel', { alias: selectedHost.alias, count: hostConnections.length }),
+              title: t('host.closeAllLabel', { alias: selectedHost.alias, count: hostConnections.length }),
+              onClick: () => void closeAllHostConnections(selectedHost),
+            }, h(IconPower, { size: 13 }), t('host.closeConnection')),
+            h('button', {
+              type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
+              'aria-label': t('host.duplicateLabel', { alias: selectedHost.alias }),
+              onClick: () => openCopy(selectedHost),
+            }, h(IconCopy, { size: 13 }), t('host.duplicate')),
+            selectedHost.source !== 'adhoc' && h('button', {
+              type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
+              'aria-label': t('host.editLabel', { alias: selectedHost.alias }),
+              onClick: () => openEdit(selectedHost),
+            }, h(IconEdit, { size: 13 }), t('host.edit')),
+            h('button', {
+              type: 'button', className: 'dshssh-btn dshssh-btn-ghost dshssh-btn-danger',
+              'aria-label': t('host.removeLabel', { alias: selectedHost.alias }),
+              onClick: () => void removeHost(selectedHost),
+            }, h(IconTrash, { size: 13 }), t('host.remove')))))
+
+      const hostListPane = h('aside', { className: 'dshssh-hostlist' },
+        toolbar,
+        content)
+      const detailPane = statsOpen
+        ? h('section', { className: 'dshssh-detailpane' }, statsPage)
+        : selectedHost
+          ? h('section', { className: 'dshssh-detailpane' },
+            tabs,
+            selectedConnection
+              ? h(React.Fragment, null,
+                askPane,
+                h('div', {
+                  className: 'dshssh-termwrap',
+                  style: askActive ? { display: 'none' } : undefined,
+                }, h(ConnectionTerminal, {
+                  key: selectedConnection.id,
+                  connection: selectedConnection,
+                  t,
+                  apiPost: source.post,
+                  theme,
+                  transcriptRef,
+                  onAsk: () => openAsk(selectedConnection),
+                  onClose: (connection) => { void closeConnection(connection) },
+                  onReconnect: (connection) => { void reconnect(connection) },
+                  onRefresh: reloadConnections,
+                })))
+              : askActive
+                ? askPane
+                : hostOverview)
+          : h('section', { className: 'dshssh-detailpane' },
+            h('div', { className: 'dshssh-empty' },
+              h('div', { className: 'dshssh-empty-title' }, t('panel.selectHost'))))
+
       return h(React.Fragment, null,
         h('div', { className: 'dshssh-root', ref: rootRef },
           h('div', { className: 'dshssh-page' },
             header, totpBar, warnings,
-            statsOpen
-              ? statsPage
-              : h(React.Fragment, null,
-                tabs,
-                selectedConnection
-                  ? h(React.Fragment, null,
-                    askPane,
-                    h('div', {
-                      className: 'dshssh-termwrap',
-                      style: askActive ? { display: 'none' } : undefined,
-                    }, h(ConnectionTerminal, {
-                      key: selectedConnection.id,
-                      connection: selectedConnection,
-                      t,
-                      apiPost: source.post,
-                      theme,
-                      transcriptRef,
-                      onAsk: () => openAsk(selectedConnection),
-                      onClose: (connection) => { void closeConnection(connection) },
-                      onReconnect: (connection) => { void reconnect(connection) },
-                      onRefresh: reloadConnections,
-                    })))
-                  : h(React.Fragment, null, toolbar, content)),
+            h('div', { className: 'dshssh-workspace' }, hostListPane, detailPane),
             footer,
             notice && h('div', { className: 'dshssh-action-error', role: 'alert' },
               h('span', { className: 'dshssh-action-error-text' }, notice.text),
