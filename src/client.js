@@ -254,7 +254,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'terminal.paste': '粘贴',
       'ask.menu': 'Ask',
       'ask.title': 'AI 分析',
-      'ask.back': '返回终端',
       'ask.loading': '正在打开分析会话…',
       'ask.unavailable': '当前无法内嵌 DSH 会话',
       'ask.failed': '打开分析会话失败：{message}',
@@ -506,7 +505,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'terminal.paste': 'Paste',
       'ask.menu': 'Ask',
       'ask.title': 'AI analysis',
-      'ask.back': 'Back to terminal',
       'ask.loading': 'Opening analysis session…',
       'ask.unavailable': 'Embedded DSH conversation is unavailable',
       'ask.failed': 'Could not open analysis session: {message}',
@@ -1078,6 +1076,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-tabdot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--dsw-alias-state-success-primary,#2f8f46)}
 .dshssh-tabdot[data-state="exited"],.dshssh-tabdot[data-state="closed"]{background:var(--dsw-alias-label-tertiary,#8a8a8a)}
 .dshssh-tabdot[data-state="failed"]{background:var(--dsw-alias-state-error-primary,#e5484d)}
+.dshssh-tabdot[data-state="ask"]{background:var(--dsw-alias-brand-primary,#4d6bfe)}
 .dshssh-tablabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .dshssh-tabstate{font-size:10.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a);white-space:nowrap}
 .dshssh-tabclose{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-right:4px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary,#8a8a8a);cursor:pointer;flex:none}
@@ -2814,9 +2813,17 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       useTheme,
       sessionsService,
       conversationService,
+      getSessionsService,
+      getConversationService,
       renderFactorySlot,
       SessionProvider,
     }) {
+      if (!sessionsService && typeof getSessionsService === 'function') {
+        sessionsService = getSessionsService()
+      }
+      if (!conversationService && typeof getConversationService === 'function') {
+        conversationService = getConversationService()
+      }
       const snapshot = useSyncExternalStore(source.subscribe, source.getSnapshot, source.getSnapshot)
       const data = snapshot.data
       const totpEntries = data.totp ?? []
@@ -3069,13 +3076,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         requestAnimationFrame(() => {
           try { transcriptRef.current?.focus?.() } catch { /* Focus is best effort. */ }
         })
-      }
-
-      const closeAsk = () => {
-        setAskConnectionId(null)
-        setAskPendingQuote(null)
-        setAskError(null)
-        focusTerminalSoon()
       }
 
       const openCopy = (host) => setModal({
@@ -3435,6 +3435,16 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const hostConnections = activeHostKey
         ? connections.filter((connection) => connection.hostKey === activeHostKey)
         : []
+      const askActive = Boolean(selectedConnection && askConnectionId === selectedConnection.id)
+      const openAskTab = () => {
+        if (!selectedConnection || askConnectionId === selectedConnection.id) return
+        setAskConnectionId(selectedConnection.id)
+        setAskPendingQuote(null)
+        setAskError(null)
+        if (!askSessions[selectedConnection.hostKey] && askBusyKey !== selectedConnection.hostKey) {
+          ensureAskSession(selectedConnection.hostKey).catch(() => {})
+        }
+      }
       const openConnectionMenu = (event, connection) => {
         event.preventDefault()
         const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1280
@@ -3450,13 +3460,17 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         const stateText = connectionStateText(t, connection.state)
         const mainButton = h('button', {
           type: 'button', className: 'dshssh-tabmain',
-          'aria-current': selectedTab === connection.id ? 'page' : undefined,
+          'aria-current': !askActive && selectedTab === connection.id ? 'page' : undefined,
           'aria-label': `${label} — ${stateText}`,
           title: `${t('tab.connection', { alias: connection.alias })} — ${stateText}`,
           onClick: () => {
+            if (askConnectionId) {
+              setAskConnectionId(null)
+              setAskPendingQuote(null)
+              setAskError(null)
+            }
             if (connection.id === selectedTab) {
-              if (askConnectionId === connection.id) closeAsk()
-              else focusTerminalSoon()
+              focusTerminalSoon()
               return
             }
             setSelectedTab(connection.id)
@@ -3474,11 +3488,24 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         return h('div', {
           key: connection.id,
           className: 'dshssh-tab',
-          'data-active': selectedTab === connection.id,
+          'data-active': !askActive && selectedTab === connection.id,
           'data-state': connection.state,
           onContextMenu: (event) => openConnectionMenu(event, connection),
         }, mainButton, closeButton)
       })
+      const askTab = selectedConnection && h('div', {
+        key: `ask:${selectedConnection.hostKey}`,
+        className: 'dshssh-tab',
+        'data-active': askActive,
+        'data-state': 'ask',
+      }, h('button', {
+        type: 'button', className: 'dshssh-tabmain',
+        'aria-current': askActive ? 'page' : undefined,
+        'aria-label': t('ask.menu'),
+        title: t('ask.title'),
+        onClick: openAskTab,
+      }, h('span', { className: 'dshssh-tabdot', 'data-state': 'ask', 'aria-hidden': 'true' }),
+      h('span', { className: 'dshssh-tablabel' }, t('ask.menu'))))
       const addTab = h('button', {
         type: 'button', className: 'dshssh-tab-add',
         'aria-label': t('connection.add'), title: t('connection.add'),
@@ -3489,9 +3516,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }, h(IconPlus, { size: 14 }))
       const tabs = selectedConnection && h('div', {
         className: 'dshssh-tabs', role: 'group', 'aria-label': t('tab.label'),
-      }, connectionTabs, addTab)
+      }, connectionTabs, askTab, addTab)
 
-      const askActive = Boolean(selectedConnection && askConnectionId === selectedConnection.id)
       const askSessionId = selectedConnection ? askSessions[selectedConnection.hostKey] || '' : ''
       const askBusy = Boolean(selectedConnection && askBusyKey === selectedConnection.hostKey)
       const askBody = askSessionId
@@ -3525,10 +3551,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               }, t('panel.retry'))))
       const askPane = askActive && h('div', { className: 'dshssh-askview' },
         h('div', { className: 'dshssh-askhead' },
-          h('button', {
-            type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
-            onClick: closeAsk,
-          }, t('ask.back')),
           h('span', { className: 'dshssh-asktitle' },
             `${selectedConnection.alias} · ${t('ask.title')}`),
           askSessionId && h('button', {
@@ -3829,15 +3851,17 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         const t = makeT(ctx.locale.bind(NS))
         ctx.effect(() => installStyles(), 'dsh-ssh: styles')
 
-        let sessionsService
-        let conversationService
-        try {
-          sessionsService = typeof ctx.get === 'function' ? ctx.get('sessions') : undefined
-          conversationService = typeof ctx.get === 'function' ? ctx.get('conversation') : undefined
-        } catch {
-          sessionsService = undefined
-          conversationService = undefined
+        const readService = (name) => {
+          try {
+            return typeof ctx.get === 'function' ? ctx.get(name) : undefined
+          } catch {
+            return undefined
+          }
         }
+        let sessionsService = readService('sessions')
+        let conversationService = readService('conversation')
+        const getSessionsService = () => readService('sessions') ?? sessionsService
+        const getConversationService = () => readService('conversation') ?? conversationService
 
         const source = createSshSource()
         source.openSession = (sessionId) => {
@@ -3882,8 +3906,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             ...props,
             t,
             source,
-            sessionsService: props.sessionsService ?? sessionsService,
-            conversationService: props.conversationService ?? conversationService,
+            sessionsService: props.sessionsService ?? getSessionsService(),
+            conversationService: props.conversationService ?? getConversationService(),
+            getSessionsService,
+            getConversationService,
           }))),
           'dsh-ssh: main panel',
         )

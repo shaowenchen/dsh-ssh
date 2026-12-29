@@ -568,7 +568,7 @@ test('creates and reuses one ask session per host', async () => {
     const first = await fixture.call('POST', { op: 'ensureAsk', key: 'web' })
     assert.equal(first.status, 200)
     assert.equal(first.json.sessionId, 'summary-1')
-    assert.equal(first.json.title, 'ssh-web-ask')
+    assert.equal(first.json.title, 'ssh-web')
     assert.equal(first.json.created, true)
     assert.deepEqual(fixture.workspaceSessionIds, ['summary-1'])
 
@@ -581,7 +581,7 @@ test('creates and reuses one ask session per host', async () => {
     const other = await fixture.call('POST', { op: 'ensureAsk', key: 'bastion' })
     assert.equal(other.status, 200)
     assert.equal(other.json.sessionId, 'summary-2')
-    assert.equal(other.json.title, 'ssh-bastion-ask')
+    assert.equal(other.json.title, 'ssh-bastion')
     assert.equal(fixture.createdSessions.length, 2)
 
     const fresh = await fixture.call('POST', { op: 'ensureAsk', key: 'web', fresh: true })
