@@ -263,6 +263,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'ask.quoteLabel': 'SSH 终端',
       'ask.quoteNoOutput': '当前终端没有可引用的输出',
       'ask.openInDsh': '在 DSH 中打开',
+      'ask.session': '会话',
+      'ask.sessionSelect': '选择 Ask 会话',
+      'ask.sessionPlaceholder': '选择会话…',
+      'ask.selectFailed': '切换会话失败：{message}',
       'terminal.fullscreen': '全屏',
       'terminal.exitFullscreen': '退出全屏',
       'terminal.fullscreenUnavailable': '当前环境不支持全屏。',
@@ -517,6 +521,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'ask.quoteLabel': 'SSH terminal',
       'ask.quoteNoOutput': 'No terminal output to quote yet',
       'ask.openInDsh': 'Open in DSH',
+      'ask.session': 'Session',
+      'ask.sessionSelect': 'Choose Ask session',
+      'ask.sessionPlaceholder': 'Choose a session…',
+      'ask.selectFailed': 'Could not switch session: {message}',
       'terminal.fullscreen': 'Fullscreen',
       'terminal.exitFullscreen': 'Exit fullscreen',
       'terminal.fullscreenUnavailable': 'Fullscreen is not available in this environment.',
@@ -1198,6 +1206,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-askview{display:flex;flex:1;flex-direction:column;gap:0;min-width:0;min-height:0;overflow:hidden}
 .dshssh-askhead{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 12px;border-bottom:.5px solid var(--dsw-alias-border-l1,#e6e6e6);background:var(--dsw-alias-bg-layer-1,#fff)}
 .dshssh-asktitle{font-size:13px;font-weight:650;color:var(--dsw-alias-label-primary,#1a1a1a);overflow-wrap:anywhere}
+.dshssh-asksessionpick{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:min(340px,55vw)}
+.dshssh-asksessionlabel{flex:none;font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a)}
+.dshssh-askselect{min-width:0;max-width:260px;height:28px;padding:0 8px;border:.5px solid var(--dsw-alias-border-l2,#d0d0d0);border-radius:6px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1a1a1a);font:inherit;font-size:12px;outline:none}
+.dshssh-askselect:focus-visible{border-color:var(--dsw-alias-brand-primary,#4d6bfe);outline:2px solid var(--dsw-alias-brand-primary,#4d6bfe);outline-offset:1px}
+.dshssh-askselect:disabled{opacity:.6}
 .dshssh-askview>.dshssh-error{flex:none;padding:6px 12px 0}
 .dshssh-asksession{display:flex;flex:1;flex-direction:column;height:auto;min-height:0;overflow:hidden;border:0;border-radius:0;background:var(--dsw-alias-bg-layer-1,#fff)}
 .dshssh-asknative{display:flex;flex:1;flex-direction:column;width:100%;min-width:0;min-height:0}
@@ -2898,6 +2911,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             }, { slots: ASK_CONVERSATION_SLOTS }))))
     }
 
+    const EMPTY_SESSION_LIST = Object.freeze({ ids: [], byId: {}, phase: 'empty', projectionsBySession: {} })
+
     function Panel({
       source,
       t,
@@ -2951,6 +2966,35 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 
       const themeHook = typeof useTheme === 'function' ? useTheme : null
       const theme = themeHook ? themeHook((value) => value) : undefined
+
+      const sessionListSource = sessionsService && sessionsService.list ? sessionsService.list : null
+      const subscribeSessionList = useCallback((listener) => {
+        if (!sessionListSource) return () => {}
+        try {
+          return sessionListSource.subscribe(listener)
+        } catch {
+          return () => {}
+        }
+      }, [sessionListSource])
+      const getSessionListSnapshot = useCallback(() => {
+        if (!sessionListSource) return EMPTY_SESSION_LIST
+        try {
+          return sessionListSource.getSnapshot() || EMPTY_SESSION_LIST
+        } catch {
+          return EMPTY_SESSION_LIST
+        }
+      }, [sessionListSource])
+      const sessionListSnapshot = useSyncExternalStore(
+        subscribeSessionList,
+        getSessionListSnapshot,
+        getSessionListSnapshot,
+      )
+      const askViewActive = Boolean(selectedHostKey && askHostKey === selectedHostKey)
+
+      useEffect(() => {
+        if (!askViewActive || !sessionsService || typeof sessionsService.refresh !== 'function') return
+        void sessionsService.refresh().catch(() => {})
+      }, [askViewActive, selectedHostKey, sessionsService])
 
       const updateConnectionHost = useCallback((connectionId, host) => {
         setConnectionHosts((previous) => {
@@ -3668,6 +3712,51 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         ? connections.filter((connection) => connection.hostKey === selectedHost.key)
         : []
       const askActive = Boolean(selectedHost && askHostKey === selectedHost.key)
+      const askSessionId = selectedHost ? askSessions[selectedHost.key] || '' : ''
+      const askBusy = Boolean(selectedHost && askBusyKey === selectedHost.key)
+      const askSessionChoices = []
+      if (sessionListSnapshot && Array.isArray(sessionListSnapshot.ids)) {
+        const seen = new Set()
+        for (const id of sessionListSnapshot.ids) {
+          const row = sessionListSnapshot.byId ? sessionListSnapshot.byId[id] : null
+          if (!row || row.origin === 'subagent' || seen.has(id)) continue
+          seen.add(id)
+          askSessionChoices.push({ id, label: row.displayTitle || row.title || id })
+        }
+        if (askSessionId && !seen.has(askSessionId)) {
+          askSessionChoices.unshift({ id: askSessionId, label: askSessionId })
+        }
+      } else if (askSessionId) {
+        askSessionChoices.push({ id: askSessionId, label: askSessionId })
+      }
+      const selectAskSession = async (sessionId) => {
+        if (!selectedHost || !sessionId || sessionId === askSessionId) return
+        const hostKey = selectedHost.key
+        setAskBusyKey(hostKey)
+        setAskError(null)
+        try {
+          const payload = await source.post({ op: 'selectAsk', key: hostKey, sessionId })
+          const boundId = String(payload?.sessionId || sessionId)
+          const movedFrom = Array.isArray(payload?.movedFrom) ? payload.movedFrom : []
+          setAskSessions((previous) => {
+            const next = { ...previous }
+            for (const key of movedFrom) {
+              if (key !== hostKey) delete next[key]
+            }
+            next[hostKey] = boundId
+            return next
+          })
+          setAskPendingQuote(null)
+          setAskError(null)
+          if (sessionsService && typeof sessionsService.refresh === 'function') {
+            try { await sessionsService.refresh() } catch { /* Best effort. */ }
+          }
+        } catch (error) {
+          setAskError(t('ask.selectFailed', { message: errorMessage(error) }))
+        } finally {
+          setAskBusyKey((previous) => (previous === hostKey ? '' : previous))
+        }
+      }
       const openAskTab = () => {
         if (!selectedHost || askActive) return
         setAskHostKey(selectedHost.key)
@@ -3772,8 +3861,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         className: 'dshssh-tabs', role: 'group', 'aria-label': t('tab.label'),
       }, detailsTab, connectionTabs, askTab, addTab)
 
-      const askSessionId = selectedHost ? askSessions[selectedHost.key] || '' : ''
-      const askBusy = Boolean(selectedHost && askBusyKey === selectedHost.key)
       const askBody = askSessionId
         ? h(EmbeddedAskSession, {
           key: `${selectedHost.key}:${askSessionId}`,
@@ -3807,6 +3894,20 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         h('div', { className: 'dshssh-askhead' },
           h('span', { className: 'dshssh-asktitle' },
             `${selectedHost?.alias} · ${t('ask.title')}`),
+          h('label', { className: 'dshssh-asksessionpick' },
+            h('span', { className: 'dshssh-asksessionlabel' }, t('ask.session')),
+            h('select', {
+              className: 'dshssh-askselect',
+              value: askSessionId,
+              disabled: askBusy,
+              'aria-label': t('ask.sessionSelect'),
+              onChange: (event) => { void selectAskSession(event.target.value) },
+            },
+            !askSessionId && h('option', { value: '' }, t('ask.sessionPlaceholder')),
+            askSessionChoices.map((choice) => h('option', {
+              key: choice.id,
+              value: choice.id,
+            }, choice.label)))),
           askSessionId && h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
             onClick: () => source.openSession(askSessionId),

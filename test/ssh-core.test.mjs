@@ -74,12 +74,16 @@ test('validates ad-hoc destinations and normalizes persisted state', () => {
       { id: 'a1', hostname: 'duplicate' },
       { hostname: '' },
     ],
+    askSessions: { web: 's1', missing: 's2' },
+    askSelected: { web: true, missing: true, orphan: true, empty: false },
   })
   assert.deepEqual(state.hosts.web.tags, ['prod', 'x'.repeat(32)])
   assert.equal(state.hosts.web.note.length, 2000)
   assert.equal(state.hosts.web.lastConnectedAt, 5)
   assert.equal(state.adhoc.length, 1)
   assert.equal(state.adhoc[0].hostname, 'h1')
+  assert.deepEqual(state.askSessions, { web: 's1', missing: 's2' })
+  assert.deepEqual(state.askSelected, { web: true, missing: true })
 })
 
 test('merges config hosts, ad-hoc hosts and preferences with most recently used first', () => {
