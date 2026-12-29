@@ -4023,11 +4023,12 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             title: t('host.list'), 'aria-label': t('host.list'),
             'data-active': hostListOpen,
             onClick: () => setHostListOpen((value) => !value),
-          }, h(IconServer, { size: 15 }), t('host.list')),
+          }, t('host.list')),
           h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
+            'aria-busy': refreshing,
             onClick: () => void refresh(), disabled: refreshing,
-          }, h(IconRefresh, { size: 15, spinning: refreshing }), t('action.refresh')),
+          }, t('action.refresh')),
           h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
             'data-active': statsOpen,
@@ -4039,22 +4040,20 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
                 setSummaryMessage(null)
               }
             },
-          }, h(IconChart, { size: 15 }), t('stats.open')),
+          }, t('stats.open')),
           h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
             title: immersive ? t('panel.exitFullscreen') : t('panel.fullscreen'),
             'aria-label': immersive ? t('panel.exitFullscreen') : t('panel.fullscreen'),
             'data-active': immersive,
             onClick: () => void toggleImmersive(),
-          }, immersive
-            ? h(React.Fragment, null, h(IconExitFullscreen, { size: 15 }), t('panel.exitFullscreen'))
-            : h(React.Fragment, null, h(IconFullscreen, { size: 15 }), t('panel.fullscreen'))),
+          }, immersive ? t('panel.exitFullscreen') : t('panel.fullscreen')),
           h('button', {
             type: 'button', className: 'dshssh-btn', onClick: openTotp, title: t('totp.addTitle'),
           }, t('totp.add')),
           h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-primary', onClick: openAdhoc,
-          }, h(IconPlus, { size: 15 }), t('action.add'))))
+          }, t('action.add'))))
 
       const warnings = data.warnings.length > 0 && h('div', { className: 'dshssh-warnings', role: 'status' },
         h('div', { className: 'dshssh-warnings-title' },
