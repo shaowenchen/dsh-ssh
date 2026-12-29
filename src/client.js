@@ -23,6 +23,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'panel.title': 'SSH',
       'panel.subtitle': '{count} 台主机 · {config}',
       'panel.backToList': '返回列表',
+      'panel.fullscreen': '全屏',
+      'panel.exitFullscreen': '退出全屏',
       'panel.selectHost': '从左侧选择一台主机',
       'panel.loading': '正在读取 SSH 配置…',
       'panel.loadError': '读取失败：{message}',
@@ -275,6 +277,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'panel.title': 'SSH',
       'panel.subtitle': '{count} hosts · {config}',
       'panel.backToList': 'Back to list',
+      'panel.fullscreen': 'Fullscreen',
+      'panel.exitFullscreen': 'Exit fullscreen',
       'panel.selectHost': 'Select a host from the list',
       'panel.loading': 'Reading the SSH configuration…',
       'panel.loadError': 'Could not read the configuration: {message}',
@@ -634,8 +638,35 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }
     }
 
-    function buildTerminalQuote(t, connection, transcript) {
+    const SHELL_PROMPT_HOST_PATTERN = /^\s*(?:\([^)]*\)\s*)?\[?[^\s@\[\]]+@([A-Za-z0-9][A-Za-z0-9._-]*)(?=[\s:\]])(?:[^\r\n]*?)(?:\]?\s*[#$%])(?:\s|$)/
+
+    function shellPromptHostFromLine(line) {
+      const match = SHELL_PROMPT_HOST_PATTERN.exec(String(line || ''))
+      return match ? match[1] : null
+    }
+
+    function terminalPromptHost(term) {
+      try {
+        const buffer = term?.buffer?.active
+        if (!buffer || buffer.type === 'alternate') return null
+        const cursorLine = Math.min(buffer.length - 1, buffer.baseY + buffer.cursorY)
+        for (let offset = 0; offset < 3; offset += 1) {
+          const index = cursorLine - offset
+          if (index < 0) break
+          const line = buffer.getLine(index)?.translateToString(true)
+          if (!line) continue
+          const host = shellPromptHostFromLine(line)
+          if (host) return host
+        }
+        return null
+      } catch {
+        return null
+      }
+    }
+
+    function buildTerminalQuote(t, connection, transcript, currentHost) {
       const endpoint = `${connection.user || 'ssh'}@${connection.hostname}${connection.port && connection.port !== 22 ? `:${connection.port}` : ''}`
+      const displayAlias = currentHost || connection.alias
       let content = ''
       try { content = String(transcript?.getSelection?.() || '') } catch { content = '' }
       if (!content) {
@@ -643,7 +674,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }
       let bounded = content
       if (bounded.length > 16000) bounded = `${bounded.slice(0, 16000)}\n…`
-      const header = `[SSH] ${connection.alias} · ${endpoint}`
+      const header = `[SSH] ${displayAlias} · ${endpoint}`
       const text = bounded ? `${header}\n${bounded}` : header
       const fallback = text.split('\n').map((line) => `> ${line}`).join('\n')
       const preview = bounded ? bounded.replace(/\s+/g, ' ').trim().slice(0, 500) : t('ask.quoteNoOutput')
@@ -652,7 +683,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         fallback,
         summary: {
           label: t('ask.quoteLabel'),
-          title: connection.alias,
+          title: displayAlias,
           detail: endpoint,
           body: preview || t('ask.quoteNoOutput'),
         },
@@ -768,6 +799,22 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 
     function IconArrowLeft({ size = 16 }) {
       return h(Icon, { size }, h('path', { d: 'M10 5 5 12l5 7' }), h('path', { d: 'M5.5 12H20' }))
+    }
+
+    function IconFullscreen({ size = 15 }) {
+      return h(Icon, { size },
+        h('path', { d: 'M9 4H4v5' }),
+        h('path', { d: 'M15 4h5v5' }),
+        h('path', { d: 'M9 20H4v-5' }),
+        h('path', { d: 'M15 20h5v-5' }))
+    }
+
+    function IconExitFullscreen({ size = 15 }) {
+      return h(Icon, { size },
+        h('path', { d: 'M4 9h5V4' }),
+        h('path', { d: 'M20 9h-5V4' }),
+        h('path', { d: 'M4 15h5v5' }),
+        h('path', { d: 'M20 15h-5v5' }))
     }
 
     function IconRefresh({ size = 16, spinning = false }) {
@@ -916,6 +963,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 
     const CSS = xtermCss + `
 .dshssh-root{container-type:inline-size;display:flex;flex-direction:column;min-width:0;width:100%;height:100%;min-height:0;overflow:hidden;box-sizing:border-box;background:var(--dsw-alias-bg-base,#fafafa);color:var(--dsw-alias-label-primary,#1a1a1a);font-size:14px;line-height:1.5;font-family:var(--dsw-font-family,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif);-webkit-font-smoothing:antialiased}
+.dshssh-root[data-immersive="true"]{position:fixed;inset:0;z-index:1000;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;padding-top:env(safe-area-inset-top,0px);padding-right:env(safe-area-inset-right,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px)}
 .dshssh-root *{box-sizing:border-box}
 .dshssh-page{flex:1;min-height:0;min-width:0;width:100%;height:100%;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
 .dshssh-header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;min-height:52px;padding:8px 16px;border-bottom:.5px solid var(--dsw-alias-border-l3,#d0d0d0);background:var(--dsw-alias-bg-base,#fafafa)}
@@ -1933,13 +1981,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
     }
 
     function ConnectionTerminal({
-      connection, t, apiPost, theme, onClose, onReconnect, onRefresh, transcriptRef, onAsk,
+      connection, displayAlias, t, apiPost, theme, onClose, onReconnect, onRefresh, transcriptRef, onAsk, onHostChange,
     }) {
       const hostRef = useRef(null)
       const viewRef = useRef(null)
       const termRef = useRef(null)
       const fitRef = useRef(null)
       const askRef = useRef(onAsk)
+      const hostChangeRef = useRef(onHostChange)
       const [status, setStatus] = useState(connection.state)
       const [exitInfo, setExitInfo] = useState({ exitCode: connection.exitCode, signal: connection.signal })
       const [error, setError] = useState(null)
@@ -1947,10 +1996,15 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const [pasteHint, setPasteHint] = useState(false)
       const [contextMenu, setContextMenu] = useState(null)
       const [fullscreen, setFullscreen] = useState(false)
+      const shownAlias = displayAlias || connection.alias
 
       useEffect(() => {
         askRef.current = onAsk
       }, [onAsk])
+
+      useEffect(() => {
+        hostChangeRef.current = onHostChange
+      }, [onHostChange])
 
       useEffect(() => {
         setStatus(connection.state)
@@ -2106,6 +2160,24 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           pendingInput += data
           scheduleInputFlush()
         })
+        let promptHost = null
+        let promptScanTimer = null
+        const reportPromptHost = () => {
+          const host = terminalPromptHost(term)
+          if (!host || host === promptHost) return
+          promptHost = host
+          hostChangeRef.current?.(connection.id, host)
+        }
+        const schedulePromptScan = () => {
+          if (promptScanTimer !== null) return
+          promptScanTimer = setTimeout(() => {
+            promptScanTimer = null
+            reportPromptHost()
+          }, 60)
+        }
+        const writeParsed = typeof term.onWriteParsed === 'function'
+          ? term.onWriteParsed(schedulePromptScan)
+          : null
         const notePasteMode = (text) => {
           if (!text.includes('\n')) return
           let bracketed = false
@@ -2364,6 +2436,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             userInputDisposable.dispose()
           }
           input.dispose()
+          if (writeParsed && typeof writeParsed.dispose === 'function') writeParsed.dispose()
+          if (promptScanTimer !== null) {
+            clearTimeout(promptScanTimer)
+            promptScanTimer = null
+          }
           if (resizeTimer !== null) clearTimeout(resizeTimer)
           if (allowPasteTimer !== null) {
             clearTimeout(allowPasteTimer)
@@ -2389,6 +2466,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         term.options.fontSize = terminalFontSize(theme)
         requestAnimationFrame(() => { fitRef.current?.() })
       }, [theme])
+
+      useEffect(() => {
+        const term = termRef.current
+        if (!term) return
+        try {
+          term.textarea?.setAttribute('aria-label', t('terminal.label', { alias: shownAlias }))
+        } catch { /* Accessibility label is best effort. */ }
+      }, [shownAlias, t])
 
       const detail = status === 'running' ? null
         : exitInfo.exitCode !== null && exitInfo.exitCode !== undefined
@@ -2488,9 +2573,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       return h('div', { className: 'dshssh-termview', ref: viewRef },
         h('div', { className: 'dshssh-termhead' },
           h('div', { className: 'dshssh-termmeta' },
-            h('span', { className: 'dshssh-termalias' }, connection.alias),
+            h('span', { className: 'dshssh-termalias' }, shownAlias),
             h('span', { className: 'dshssh-termsub dshssh-mono' },
-              `${connection.user || 'ssh'}@${connection.hostname}${connection.port && connection.port !== 22 ? `:${connection.port}` : ''}`),
+              shownAlias === connection.alias
+                ? `${connection.user || 'ssh'}@${connection.hostname}${connection.port && connection.port !== 22 ? `:${connection.port}` : ''}`
+                : `${connection.alias} · ${connection.user || 'ssh'}@${connection.hostname}${connection.port && connection.port !== 22 ? `:${connection.port}` : ''}`),
             h('span', { className: 'dshssh-termstate', 'data-state': status }, connectionStateText(t, status)),
             connection.recordPath && h('span', {
               className: 'dshssh-rec', title: connection.recordPath,
@@ -2516,7 +2603,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           className: 'dshssh-termhost',
           ref: hostRef,
           role: 'region',
-          'aria-label': t('terminal.label', { alias: connection.alias }),
+          'aria-label': t('terminal.label', { alias: shownAlias }),
         }),
         detail && h('div', { className: 'dshssh-termfoot' }, detail),
         canReconnect && h('div', { className: 'dshssh-termhint' }, t('connection.exitedHint')),
@@ -2842,6 +2929,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const [selectedHostKey, setSelectedHostKey] = useState(null)
       const [confirmState, setConfirmState] = useState(null)
       const [connectionMenu, setConnectionMenu] = useState(null)
+      const [connectionHosts, setConnectionHosts] = useState({})
+      const [immersive, setImmersive] = useState(false)
       const [totpCodes, setTotpCodes] = useState({})
       const [statsOpen, setStatsOpen] = useState(false)
       const [statsPeriod, setStatsPeriod] = useState('today')
@@ -2862,6 +2951,39 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 
       const themeHook = typeof useTheme === 'function' ? useTheme : null
       const theme = themeHook ? themeHook((value) => value) : undefined
+
+      const updateConnectionHost = useCallback((connectionId, host) => {
+        setConnectionHosts((previous) => {
+          const nextHost = host || ''
+          if ((previous[connectionId] || '') === nextHost) return previous
+          if (!nextHost) {
+            if (!Object.prototype.hasOwnProperty.call(previous, connectionId)) return previous
+            const next = { ...previous }
+            delete next[connectionId]
+            return next
+          }
+          return { ...previous, [connectionId]: nextHost }
+        })
+      }, [])
+
+      const toggleImmersive = useCallback(async () => {
+        if (immersive) {
+          setImmersive(false)
+          if (typeof document !== 'undefined' && document.fullscreenElement
+            && typeof document.exitFullscreen === 'function') {
+            try { await document.exitFullscreen() } catch { /* Fullscreen exit is best effort. */ }
+          }
+          return
+        }
+        setImmersive(true)
+        const root = rootRef.current
+        if (typeof document !== 'undefined' && root && !document.fullscreenElement) {
+          const request = root.requestFullscreen || root.webkitRequestFullscreen
+          if (typeof request === 'function') {
+            try { await request.call(root) } catch { /* Keep the immersive layout. */ }
+          }
+        }
+      }, [immersive])
 
       useEffect(() => {
         void source.load(false)
@@ -2932,6 +3054,58 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           setConnectionMenu(null)
         }
       }, [connectionMenu, data.connections])
+
+      useEffect(() => {
+        if (snapshot.status !== 'ready') return
+        setConnectionHosts((previous) => {
+          const keys = Object.keys(previous)
+          if (keys.length === 0) return previous
+          const activeIds = new Set(data.connections.map((connection) => connection.id))
+          if (keys.every((key) => activeIds.has(key))) return previous
+          const next = {}
+          for (const key of keys) {
+            if (activeIds.has(key)) next[key] = previous[key]
+          }
+          return next
+        })
+      }, [data.connections, snapshot.status])
+
+      useEffect(() => {
+        if (typeof document === 'undefined') return undefined
+        const onFullscreenChange = () => {
+          const root = rootRef.current
+          if (!document.fullscreenElement || document.fullscreenElement !== root) setImmersive(false)
+        }
+        document.addEventListener('fullscreenchange', onFullscreenChange)
+        document.addEventListener('webkitfullscreenchange', onFullscreenChange)
+        return () => {
+          document.removeEventListener('fullscreenchange', onFullscreenChange)
+          document.removeEventListener('webkitfullscreenchange', onFullscreenChange)
+          const root = rootRef.current
+          const fullscreenElement = document.fullscreenElement || document.webkitFullscreenElement
+          if (root && fullscreenElement === root) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen
+            if (typeof exit === 'function') {
+              try {
+                const result = exit.call(document)
+                if (result && typeof result.catch === 'function') result.catch(() => {})
+              } catch { /* Fullscreen cleanup is best effort. */ }
+            }
+          }
+        }
+      }, [])
+
+      useEffect(() => {
+        if (!immersive || typeof document === 'undefined') return undefined
+        const onKey = (event) => {
+          if (event.key !== 'Escape' || document.fullscreenElement
+            || modal || confirmState || connectionMenu) return
+          event.preventDefault()
+          void toggleImmersive()
+        }
+        document.addEventListener('keydown', onKey)
+        return () => document.removeEventListener('keydown', onKey)
+      }, [immersive, toggleImmersive, modal, confirmState, connectionMenu])
 
       useEffect(() => {
         if (!askHostKey || askHostKey === selectedHostKey) return
@@ -3061,7 +3235,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         const transcript = transcriptRef.current && transcriptRef.current.connectionId === connection.id
           ? transcriptRef.current
           : null
-        const quote = buildTerminalQuote(t, connection, transcript)
+        const quote = buildTerminalQuote(t, connection, transcript, connectionHosts[connection.id])
         const key = `ask:${connection.id}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`
         try {
           if (typeof document !== 'undefined') {
@@ -3514,13 +3688,16 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         })
       }
       const connectionTabs = hostConnections.map((connection) => {
-        const label = connection.alias
+        const label = connectionHosts[connection.id] || connection.alias
         const stateText = connectionStateText(t, connection.state)
+        const title = label === connection.alias
+          ? `${t('tab.connection', { alias: label })} — ${stateText}`
+          : `${label} — ${stateText} · ${t('tab.connection', { alias: connection.alias })}`
         const mainButton = h('button', {
           type: 'button', className: 'dshssh-tabmain',
           'aria-current': !askActive && selectedTab === connection.id ? 'page' : undefined,
           'aria-label': `${label} — ${stateText}`,
-          title: `${t('tab.connection', { alias: connection.alias })} — ${stateText}`,
+          title,
           onClick: () => {
             if (askHostKey) {
               setAskHostKey(null)
@@ -3701,6 +3878,15 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               }
             },
           }, h(IconChart, { size: 15 }), t('stats.open')),
+          h('button', {
+            type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
+            title: immersive ? t('panel.exitFullscreen') : t('panel.fullscreen'),
+            'aria-label': immersive ? t('panel.exitFullscreen') : t('panel.fullscreen'),
+            'data-active': immersive,
+            onClick: () => void toggleImmersive(),
+          }, immersive
+            ? h(React.Fragment, null, h(IconExitFullscreen, { size: 15 }), t('panel.exitFullscreen'))
+            : h(React.Fragment, null, h(IconFullscreen, { size: 15 }), t('panel.fullscreen'))),
           h('button', {
             type: 'button', className: 'dshssh-btn', onClick: openTotp, title: t('totp.addTitle'),
           }, t('totp.add')),
@@ -3956,11 +4142,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
                 }, h(ConnectionTerminal, {
                   key: selectedConnection.id,
                   connection: selectedConnection,
+                  displayAlias: connectionHosts[selectedConnection.id] || selectedConnection.alias,
                   t,
                   apiPost: source.post,
                   theme,
                   transcriptRef,
                   onAsk: () => openAsk(selectedConnection),
+                  onHostChange: updateConnectionHost,
                   onClose: (connection) => { void closeConnection(connection) },
                   onReconnect: (connection) => { void reconnect(connection) },
                   onRefresh: reloadConnections,
@@ -3974,7 +4162,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
                 h('div', { className: 'dshssh-empty-title' }, t('panel.selectHost')))))
 
       return h(React.Fragment, null,
-        h('div', { className: 'dshssh-root', ref: rootRef },
+        h('div', {
+          className: 'dshssh-root',
+          ref: rootRef,
+          'data-immersive': immersive ? 'true' : undefined,
+        },
           h('div', { className: 'dshssh-page' },
             header, totpBar, warnings,
             h('div', { className: 'dshssh-workspace' }, hostListPane, detailPane),
