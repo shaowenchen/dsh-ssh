@@ -92,6 +92,7 @@ async function setup(configOverride = {}, { omitConfig = false } = {}) {
   const sessionPrompts = []
   const createdSessions = []
   const workspaceSessionIds = []
+  const systemContexts = []
   const workspaces = [{
     sessionIds: workspaceSessionIds,
     async attachSession(sessionId) { workspaceSessionIds.push(sessionId) },
@@ -125,6 +126,10 @@ async function setup(configOverride = {}, { omitConfig = false } = {}) {
     },
     tools: {
       register: (definition) => { tool = definition; return () => {} },
+    },
+    systemPrompt: {
+      context: (definition) => { systemContexts.push(definition); return () => {} },
+      getContextOrder: () => 100,
     },
     sessionController: {
       async create({ cwd }) {
@@ -196,6 +201,7 @@ async function setup(configOverride = {}, { omitConfig = false } = {}) {
     sessionPrompts,
     createdSessions,
     workspaceSessionIds,
+    systemContexts,
     stored,
     disposers,
     cleanup: async () => {
@@ -590,6 +596,52 @@ test('creates and reuses one ask session per host', async () => {
     assert.equal(fresh.json.created, true)
     assert.equal(fixture.createdSessions.length, 3)
     assert.deepEqual(fixture.workspaceSessionIds, ['summary-1', 'summary-2', 'summary-3'])
+  } finally {
+    await fixture.cleanup()
+  }
+})
+
+test('binds Ask sessions to their host for ssh_manage and prompt context', async () => {
+  const fixture = await setup()
+  try {
+    const opened = await fixture.call('POST', { op: 'ensureAsk', key: 'web' })
+    assert.equal(opened.status, 200)
+    const sessionId = opened.json.sessionId
+    const tool = fixture.getTool()
+    const hostContext = fixture.systemContexts.find((context) => context.name === 'dsh-ssh:host')
+    assert.ok(hostContext)
+    const askText = hostContext.text({ session: { id: sessionId } })
+    assert.match(askText, /"web"/)
+    assert.match(askText, /deploy@10\.0\.0\.1:2200/)
+    assert.match(askText, /action "exec"/)
+    assert.match(askText, /omit host/)
+    assert.equal(hostContext.text({ session: { id: 'not-an-ask-session' } }), '')
+    assert.equal(hostContext.text({}), '')
+
+    const executed = await tool.execute(
+      { action: 'exec', command: 'whoami' },
+      { signal: new AbortController().signal, agent: { id: sessionId } },
+    )
+    assert.equal(executed.ok, true)
+    assert.equal(executed.hostKey, 'web')
+    assert.equal(executed.alias, 'web')
+    assertLossless(executed)
+
+    const otherAsk = await fixture.call('POST', { op: 'ensureAsk', key: 'bastion' })
+    const otherResult = await tool.execute(
+      { action: 'exec', command: 'hostname' },
+      { signal: new AbortController().signal, agent: { session: { id: otherAsk.json.sessionId } } },
+    )
+    assert.equal(otherResult.alias, 'bastion')
+    assertLossless(otherResult)
+
+    await assert.rejects(
+      () => tool.execute(
+        { action: 'exec', command: 'hostname' },
+        { signal: new AbortController().signal, agent: { id: 'not-an-ask-session' } },
+      ),
+      /host is required/,
+    )
   } finally {
     await fixture.cleanup()
   }
