@@ -2086,14 +2086,66 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           try { bracketed = term.modes?.bracketedPasteMode === true } catch { bracketed = false }
           if (!bracketed) setPasteHint(true)
         }
-        const observePaste = (event) => {
+        const helperTextarea = term.textarea
+        let composing = false
+        let allowPaste = false
+        let allowPasteTimer = null
+        let helperClearTimer = null
+        const clearHelperTextarea = () => {
+          if (!helperTextarea || composing) return
+          try {
+            if (helperTextarea.value) helperTextarea.value = ''
+            if (typeof helperTextarea.setSelectionRange === 'function') {
+              helperTextarea.setSelectionRange(0, 0)
+            }
+          } catch { /* Best effort. */ }
+        }
+        const scheduleHelperClear = () => {
+          if (!helperTextarea) return
+          if (helperClearTimer !== null) clearTimeout(helperClearTimer)
+          helperClearTimer = setTimeout(() => {
+            helperClearTimer = null
+            clearHelperTextarea()
+          }, 0)
+        }
+        const onCompositionStart = () => { composing = true }
+        const onCompositionEnd = () => { composing = false }
+        const onHelperFocus = () => { clearHelperTextarea() }
+        if (helperTextarea) {
+          helperTextarea.addEventListener('compositionstart', onCompositionStart, true)
+          helperTextarea.addEventListener('compositionend', onCompositionEnd, true)
+          helperTextarea.addEventListener('focus', onHelperFocus, true)
+        }
+        const armPaste = () => {
+          allowPaste = true
+          if (allowPasteTimer !== null) clearTimeout(allowPasteTimer)
+          allowPasteTimer = setTimeout(() => {
+            allowPasteTimer = null
+            allowPaste = false
+          }, 1000)
+        }
+        const guardPaste = (event) => {
+          if (!allowPaste) {
+            event.preventDefault()
+            event.stopImmediatePropagation()
+            return
+          }
+          allowPaste = false
+          if (allowPasteTimer !== null) {
+            clearTimeout(allowPasteTimer)
+            allowPasteTimer = null
+          }
           const text = event.clipboardData?.getData('text/plain')
           if (typeof text === 'string') notePasteMode(normalizeClipboardText(text))
         }
-        host.addEventListener('paste', observePaste, true)
+        host.addEventListener('paste', guardPaste, true)
+        host.addEventListener('mouseup', scheduleHelperClear, true)
+        host.addEventListener('click', scheduleHelperClear, true)
+        host.addEventListener('focusin', clearHelperTextarea, true)
         const openTerminalMenu = (event) => {
           event.preventDefault()
           event.stopPropagation()
+          clearHelperTextarea()
           const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1280
           const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800
           setContextMenu({
@@ -2104,7 +2156,12 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         }
         host.addEventListener('contextmenu', openTerminalMenu, true)
         const blockRightMouse = (event) => {
-          if (event.button === 2) event.stopPropagation()
+          if (event.button === 1) {
+            event.preventDefault()
+            event.stopPropagation()
+          } else if (event.button === 2) {
+            event.stopPropagation()
+          }
         }
         host.addEventListener('mousedown', blockRightMouse, true)
         host.addEventListener('mouseup', blockRightMouse, true)
@@ -2114,7 +2171,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           if (!selection) return
           void copyText(selection).catch(() => setError(t('action.copyFailed')))
             .finally(() => {
+              clearHelperTextarea()
               try { term.focus() } catch { /* Focus restoration is best-effort. */ }
+              scheduleHelperClear()
             })
         }
         term.attachCustomKeyEventHandler((event) => {
@@ -2123,6 +2182,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           const code = event.code || ''
           const modifier = event.ctrlKey || event.metaKey
           if (modifier && !event.altKey && (code === 'KeyV' || key === 'v')) {
+            armPaste()
             return false
           }
           if (modifier && !event.altKey && (code === 'KeyC' || key === 'c')) {
@@ -2141,6 +2201,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             return false
           }
           if (event.shiftKey && !event.ctrlKey && (code === 'Insert' || key === 'insert')) {
+            armPaste()
             return false
           }
           return true
@@ -2254,13 +2315,29 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         return () => {
           controller.abort()
           observer.disconnect()
-          host.removeEventListener('paste', observePaste, true)
+          host.removeEventListener('paste', guardPaste, true)
+          host.removeEventListener('mouseup', scheduleHelperClear, true)
+          host.removeEventListener('click', scheduleHelperClear, true)
+          host.removeEventListener('focusin', clearHelperTextarea, true)
           host.removeEventListener('contextmenu', openTerminalMenu, true)
           host.removeEventListener('mousedown', blockRightMouse, true)
           host.removeEventListener('mouseup', blockRightMouse, true)
           host.removeEventListener('auxclick', blockRightMouse, true)
+          if (helperTextarea) {
+            helperTextarea.removeEventListener('compositionstart', onCompositionStart, true)
+            helperTextarea.removeEventListener('compositionend', onCompositionEnd, true)
+            helperTextarea.removeEventListener('focus', onHelperFocus, true)
+          }
           input.dispose()
           if (resizeTimer !== null) clearTimeout(resizeTimer)
+          if (allowPasteTimer !== null) {
+            clearTimeout(allowPasteTimer)
+            allowPasteTimer = null
+          }
+          if (helperClearTimer !== null) {
+            clearTimeout(helperClearTimer)
+            helperClearTimer = null
+          }
           if (transcriptRef && transcriptRef.current === transcriptEntry) transcriptRef.current = null
           term.dispose()
           termRef.current = null
@@ -2336,9 +2413,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const terminalMenuNode = contextMenu && h(React.Fragment, null,
         h('div', {
           className: 'dshssh-menubackdrop',
-          onMouseDown: () => setContextMenu(null),
+          onMouseDown: (event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            setContextMenu(null)
+          },
           onContextMenu: (event) => {
             event.preventDefault()
+            event.stopPropagation()
             setContextMenu(null)
           },
         }),
@@ -3598,9 +3680,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           connectionMenuNode = h(React.Fragment, null,
             h('div', {
               className: 'dshssh-menubackdrop',
-              onMouseDown: closeMenu,
+              onMouseDown: (event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                closeMenu()
+              },
               onContextMenu: (event) => {
                 event.preventDefault()
+                event.stopPropagation()
                 closeMenu()
               },
             }),
