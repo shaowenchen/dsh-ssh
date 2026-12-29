@@ -1933,6 +1933,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }
     }
 
+    const TERMINAL_RESPONSE_PATTERN = /^(?:\x1b\[(?:[?>]?(?:\d*(?:;\d*)*)?[cRnIO]|[?>]?(?:\d*(?:;\d*)*)\$y|\d*(?:;\d*)*t)|\x1b\][0-9]+;[^\x07\x1b]*(?:\x07|\x1b\\)|\x1bP[^\x1b]*\x1b\\)+$/
+
     function readXtermTheme(element) {
       const style = getComputedStyle(element)
       const background = style.backgroundColor && style.backgroundColor !== 'rgba(0, 0, 0, 0)'
@@ -2107,7 +2109,26 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             pumpInput()
           })
         }
+        const coreService = term._core?.coreService
+        let userInputPending = false
+        let userInputDisposable = null
+        const markUserInput = () => {
+          userInputPending = true
+          queueMicrotask(() => { userInputPending = false })
+        }
+        if (coreService && typeof coreService.onUserInput === 'function') {
+          try {
+            userInputDisposable = coreService.onUserInput(markUserInput)
+          } catch {
+            userInputDisposable = null
+          }
+        }
         const input = term.onData((data) => {
+          if (!userInputPending
+            && term.buffer?.active?.type !== 'alternate'
+            && TERMINAL_RESPONSE_PATTERN.test(data)) {
+            return
+          }
           pendingInput += data
           scheduleInputFlush()
         })
@@ -2170,6 +2191,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           if (typeof text === 'string') notePasteMode(normalizeClipboardText(text))
         }
         host.addEventListener('paste', guardPaste, true)
+        host.addEventListener('keydown', markUserInput, true)
+        host.addEventListener('input', markUserInput, true)
+        host.addEventListener('paste', markUserInput, true)
         host.addEventListener('mouseup', scheduleHelperClear, true)
         host.addEventListener('click', scheduleHelperClear, true)
         host.addEventListener('focusin', clearHelperTextarea, true)
@@ -2347,6 +2371,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           controller.abort()
           observer.disconnect()
           host.removeEventListener('paste', guardPaste, true)
+          host.removeEventListener('keydown', markUserInput, true)
+          host.removeEventListener('input', markUserInput, true)
+          host.removeEventListener('paste', markUserInput, true)
           host.removeEventListener('mouseup', scheduleHelperClear, true)
           host.removeEventListener('click', scheduleHelperClear, true)
           host.removeEventListener('focusin', clearHelperTextarea, true)
@@ -2358,6 +2385,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             helperTextarea.removeEventListener('compositionstart', onCompositionStart, true)
             helperTextarea.removeEventListener('compositionend', onCompositionEnd, true)
             helperTextarea.removeEventListener('focus', onHelperFocus, true)
+          }
+          if (userInputDisposable && typeof userInputDisposable.dispose === 'function') {
+            userInputDisposable.dispose()
           }
           input.dispose()
           if (resizeTimer !== null) clearTimeout(resizeTimer)
