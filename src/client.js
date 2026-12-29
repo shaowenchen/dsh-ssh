@@ -659,6 +659,28 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }
     }
 
+    function handleMenuKeyDown(event, onClose) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        onClose()
+        return
+      }
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+      if (typeof document === 'undefined') return
+      const items = Array.from(event.currentTarget.querySelectorAll('.dshssh-menuitem:not(:disabled)'))
+      if (items.length === 0) return
+      event.preventDefault()
+      event.stopPropagation()
+      const active = items.indexOf(document.activeElement)
+      let next = active
+      if (event.key === 'Home') next = 0
+      else if (event.key === 'End') next = items.length - 1
+      else if (active < 0) next = event.key === 'ArrowDown' ? 0 : items.length - 1
+      else next = (active + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
+      items[next].focus()
+    }
+
     function formatDateTime(timestamp) {
       const number = Number(timestamp)
       if (!Number.isFinite(number) || number <= 0) return ''
@@ -1969,10 +1991,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       useEffect(() => {
         if (!contextMenu) return undefined
         const onKey = (event) => {
-          if (event.key === 'Escape') setContextMenu(null)
+          if (event.key !== 'Escape') return
+          event.preventDefault()
+          event.stopPropagation()
+          setContextMenu(null)
+          try { termRef.current?.focus?.() } catch { /* Focus is best effort. */ }
         }
-        window.addEventListener('keydown', onKey)
-        return () => window.removeEventListener('keydown', onKey)
+        window.addEventListener('keydown', onKey, true)
+        return () => window.removeEventListener('keydown', onKey, true)
       }, [contextMenu])
 
       useEffect(() => {
@@ -1982,7 +2008,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           const active = Boolean(view)
             && (document.fullscreenElement === view || document.webkitFullscreenElement === view)
           setFullscreen(active)
-          requestAnimationFrame(() => fitRef.current?.())
+          requestAnimationFrame(() => {
+            fitRef.current?.()
+            try { termRef.current?.focus?.() } catch { /* Focus is best effort. */ }
+          })
         }
         document.addEventListener('fullscreenchange', updateFullscreen)
         document.addEventListener('webkitfullscreenchange', updateFullscreen)
@@ -2016,6 +2045,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               try { return term.getSelection() } catch { return '' }
             },
             getRecent: () => terminalRecentText(term),
+            focus: () => {
+              try { term.focus() } catch { /* Focus is best effort. */ }
+            },
           }
           transcriptRef.current = transcriptEntry
         }
@@ -2200,7 +2232,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             copySelection()
             return false
           }
-          if (event.shiftKey && !event.ctrlKey && (code === 'Insert' || key === 'insert')) {
+          if (event.shiftKey && (code === 'Insert' || key === 'insert')) {
             armPaste()
             return false
           }
@@ -2428,10 +2460,15 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           className: 'dshssh-menu', role: 'menu',
           'aria-label': t('terminal.menu'),
           style: { left: `${contextMenu.x}px`, top: `${contextMenu.y}px` },
+          onKeyDown: (event) => handleMenuKeyDown(event, () => {
+            setContextMenu(null)
+            try { termRef.current?.focus?.() } catch { /* Focus is best effort. */ }
+          }),
           onContextMenu: (event) => event.preventDefault(),
         },
         h('button', {
           type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+          autoFocus: true,
           onClick: () => { setContextMenu(null); askRef.current?.() },
         }, t('ask.menu')),
         h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
@@ -2855,10 +2892,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       useEffect(() => {
         if (!connectionMenu) return undefined
         const onKey = (event) => {
-          if (event.key === 'Escape') setConnectionMenu(null)
+          if (event.key !== 'Escape') return
+          event.preventDefault()
+          event.stopPropagation()
+          setConnectionMenu(null)
         }
-        window.addEventListener('keydown', onKey)
-        return () => window.removeEventListener('keydown', onKey)
+        window.addEventListener('keydown', onKey, true)
+        return () => window.removeEventListener('keydown', onKey, true)
       }, [connectionMenu])
 
       useEffect(() => {
@@ -3023,6 +3063,19 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         if (!askSessions[connection.hostKey] && askBusyKey !== connection.hostKey) {
           ensureAskSession(connection.hostKey).catch(() => {})
         }
+      }
+
+      const focusTerminalSoon = () => {
+        requestAnimationFrame(() => {
+          try { transcriptRef.current?.focus?.() } catch { /* Focus is best effort. */ }
+        })
+      }
+
+      const closeAsk = () => {
+        setAskConnectionId(null)
+        setAskPendingQuote(null)
+        setAskError(null)
+        focusTerminalSoon()
       }
 
       const openCopy = (host) => setModal({
@@ -3401,10 +3454,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           'aria-label': `${label} — ${stateText}`,
           title: `${t('tab.connection', { alias: connection.alias })} — ${stateText}`,
           onClick: () => {
-            if (askConnectionId === connection.id) {
-              setAskConnectionId(null)
-              setAskPendingQuote(null)
-              setAskError(null)
+            if (connection.id === selectedTab) {
+              if (askConnectionId === connection.id) closeAsk()
+              else focusTerminalSoon()
+              return
             }
             setSelectedTab(connection.id)
           },
@@ -3474,11 +3527,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         h('div', { className: 'dshssh-askhead' },
           h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
-            onClick: () => {
-              setAskConnectionId(null)
-              setAskPendingQuote(null)
-              setAskError(null)
-            },
+            onClick: closeAsk,
           }, t('ask.back')),
           h('span', { className: 'dshssh-asktitle' },
             `${selectedConnection.alias} · ${t('ask.title')}`),
@@ -3695,9 +3744,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               className: 'dshssh-menu', role: 'menu',
               'aria-label': t('connection.menu.label'),
               style: { left: `${connectionMenu.x}px`, top: `${connectionMenu.y}px` },
+              onKeyDown: (event) => handleMenuKeyDown(event, closeMenu),
             },
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+              autoFocus: true,
               onClick: () => { closeMenu(); openAsk(menuConnection) },
             }, t('ask.menu')),
             h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
