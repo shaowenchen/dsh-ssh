@@ -263,10 +263,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'ask.quoteLabel': 'SSH 终端',
       'ask.quoteNoOutput': '当前终端没有可引用的输出',
       'ask.openInDsh': '在 DSH 中打开',
-      'ask.session': '会话',
-      'ask.sessionSelect': '选择 Ask 会话',
-      'ask.sessionPlaceholder': '选择会话…',
-      'ask.selectFailed': '切换会话失败：{message}',
+      'ask.hostTab': '主机标签',
+      'ask.hostTabSelect': '选择要操作的主机标签',
+      'ask.hostTabPlaceholder': '选择主机标签…',
+      'ask.noOpenConnection': '没有打开的连接',
       'terminal.fullscreen': '全屏',
       'terminal.exitFullscreen': '退出全屏',
       'terminal.fullscreenUnavailable': '当前环境不支持全屏。',
@@ -521,10 +521,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'ask.quoteLabel': 'SSH terminal',
       'ask.quoteNoOutput': 'No terminal output to quote yet',
       'ask.openInDsh': 'Open in DSH',
-      'ask.session': 'Session',
-      'ask.sessionSelect': 'Choose Ask session',
-      'ask.sessionPlaceholder': 'Choose a session…',
-      'ask.selectFailed': 'Could not switch session: {message}',
+      'ask.hostTab': 'Host tab',
+      'ask.hostTabSelect': 'Choose the host tab to operate on',
+      'ask.hostTabPlaceholder': 'Choose a host tab…',
+      'ask.noOpenConnection': 'No open connection',
       'terminal.fullscreen': 'Fullscreen',
       'terminal.exitFullscreen': 'Exit fullscreen',
       'terminal.fullscreenUnavailable': 'Fullscreen is not available in this environment.',
@@ -1206,8 +1206,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-askview{display:flex;flex:1;flex-direction:column;gap:0;min-width:0;min-height:0;overflow:hidden}
 .dshssh-askhead{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 12px;border-bottom:.5px solid var(--dsw-alias-border-l1,#e6e6e6);background:var(--dsw-alias-bg-layer-1,#fff)}
 .dshssh-asktitle{font-size:13px;font-weight:650;color:var(--dsw-alias-label-primary,#1a1a1a);overflow-wrap:anywhere}
-.dshssh-asksessionpick{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:min(340px,55vw)}
-.dshssh-asksessionlabel{flex:none;font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a)}
+.dshssh-asktargetpick{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:min(360px,55vw)}
+.dshssh-asktargetlabel{flex:none;font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a)}
 .dshssh-askselect{min-width:0;max-width:260px;height:28px;padding:0 8px;border:.5px solid var(--dsw-alias-border-l2,#d0d0d0);border-radius:6px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1a1a1a);font:inherit;font-size:12px;outline:none}
 .dshssh-askselect:focus-visible{border-color:var(--dsw-alias-brand-primary,#4d6bfe);outline:2px solid var(--dsw-alias-brand-primary,#4d6bfe);outline-offset:1px}
 .dshssh-askselect:disabled{opacity:.6}
@@ -2911,8 +2911,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             }, { slots: ASK_CONVERSATION_SLOTS }))))
     }
 
-    const EMPTY_SESSION_LIST = Object.freeze({ ids: [], byId: {}, phase: 'empty', projectionsBySession: {} })
-
     function Panel({
       source,
       t,
@@ -2945,6 +2943,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const [confirmState, setConfirmState] = useState(null)
       const [connectionMenu, setConnectionMenu] = useState(null)
       const [connectionHosts, setConnectionHosts] = useState({})
+      const [askTargets, setAskTargets] = useState({})
       const [immersive, setImmersive] = useState(false)
       const [totpCodes, setTotpCodes] = useState({})
       const [statsOpen, setStatsOpen] = useState(false)
@@ -2966,35 +2965,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 
       const themeHook = typeof useTheme === 'function' ? useTheme : null
       const theme = themeHook ? themeHook((value) => value) : undefined
-
-      const sessionListSource = sessionsService && sessionsService.list ? sessionsService.list : null
-      const subscribeSessionList = useCallback((listener) => {
-        if (!sessionListSource) return () => {}
-        try {
-          return sessionListSource.subscribe(listener)
-        } catch {
-          return () => {}
-        }
-      }, [sessionListSource])
-      const getSessionListSnapshot = useCallback(() => {
-        if (!sessionListSource) return EMPTY_SESSION_LIST
-        try {
-          return sessionListSource.getSnapshot() || EMPTY_SESSION_LIST
-        } catch {
-          return EMPTY_SESSION_LIST
-        }
-      }, [sessionListSource])
-      const sessionListSnapshot = useSyncExternalStore(
-        subscribeSessionList,
-        getSessionListSnapshot,
-        getSessionListSnapshot,
-      )
-      const askViewActive = Boolean(selectedHostKey && askHostKey === selectedHostKey)
-
-      useEffect(() => {
-        if (!askViewActive || !sessionsService || typeof sessionsService.refresh !== 'function') return
-        void sessionsService.refresh().catch(() => {})
-      }, [askViewActive, selectedHostKey, sessionsService])
 
       const updateConnectionHost = useCallback((connectionId, host) => {
         setConnectionHosts((previous) => {
@@ -3109,6 +3079,17 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           const next = {}
           for (const key of keys) {
             if (activeIds.has(key)) next[key] = previous[key]
+          }
+          return next
+        })
+        setAskTargets((previous) => {
+          const keys = Object.keys(previous)
+          if (keys.length === 0) return previous
+          const activeIds = new Set(data.connections.map((connection) => connection.id))
+          if (keys.every((key) => activeIds.has(previous[key]))) return previous
+          const next = {}
+          for (const key of keys) {
+            if (activeIds.has(previous[key])) next[key] = previous[key]
           }
           return next
         })
@@ -3294,6 +3275,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         setSelectedHostKey(connection.hostKey)
         setStatsOpen(false)
         setAskHostKey(connection.hostKey)
+        setAskTargets((previous) => ({ ...previous, [connection.hostKey]: connection.id }))
         setAskPendingQuote({ hostKey: connection.hostKey, key, ...quote })
         setAskError(null)
         if (!askSessions[connection.hostKey] && askBusyKey !== connection.hostKey) {
@@ -3714,47 +3696,38 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const askActive = Boolean(selectedHost && askHostKey === selectedHost.key)
       const askSessionId = selectedHost ? askSessions[selectedHost.key] || '' : ''
       const askBusy = Boolean(selectedHost && askBusyKey === selectedHost.key)
-      const askSessionChoices = []
-      if (sessionListSnapshot && Array.isArray(sessionListSnapshot.ids)) {
-        const seen = new Set()
-        for (const id of sessionListSnapshot.ids) {
-          const row = sessionListSnapshot.byId ? sessionListSnapshot.byId[id] : null
-          if (!row || row.origin === 'subagent' || seen.has(id)) continue
-          seen.add(id)
-          askSessionChoices.push({ id, label: row.displayTitle || row.title || id })
+      const askTargetConnection = (() => {
+        if (!selectedHost) return undefined
+        const targetId = askTargets[selectedHost.key] || ''
+        return hostConnections.find((connection) => connection.id === targetId)
+          || hostConnections.find((connection) => connection.id === selectedTab)
+          || hostConnections.find((connection) => connection.state === 'running')
+          || hostConnections[0]
+      })()
+      const askConnectionChoices = connections.map((connection) => {
+        const stateText = connectionStateText(t, connection.state)
+        const hostLabel = connectionHosts[connection.id] || connection.alias
+        const label = hostLabel === connection.alias ? hostLabel : `${hostLabel} · ${connection.alias}`
+        return {
+          id: connection.id,
+          label: connection.state === 'running' ? label : `${label} · ${stateText}`,
         }
-        if (askSessionId && !seen.has(askSessionId)) {
-          askSessionChoices.unshift({ id: askSessionId, label: askSessionId })
-        }
-      } else if (askSessionId) {
-        askSessionChoices.push({ id: askSessionId, label: askSessionId })
-      }
-      const selectAskSession = async (sessionId) => {
-        if (!selectedHost || !sessionId || sessionId === askSessionId) return
-        const hostKey = selectedHost.key
-        setAskBusyKey(hostKey)
+      })
+      const selectAskConnection = (connectionId) => {
+        const connection = connections.find((item) => item.id === connectionId)
+        if (!connection) return
+        const targetHostKey = connection.hostKey
+        setAskTargets((previous) => ({ ...previous, [targetHostKey]: connection.id }))
+        setConnectionMenu(null)
+        setSelectedTab(connection.id)
+        if (selectedHost && selectedHost.key === targetHostKey) return
+        setSelectedHostKey(targetHostKey)
+        setStatsOpen(false)
+        setAskHostKey(targetHostKey)
+        setAskPendingQuote(null)
         setAskError(null)
-        try {
-          const payload = await source.post({ op: 'selectAsk', key: hostKey, sessionId })
-          const boundId = String(payload?.sessionId || sessionId)
-          const movedFrom = Array.isArray(payload?.movedFrom) ? payload.movedFrom : []
-          setAskSessions((previous) => {
-            const next = { ...previous }
-            for (const key of movedFrom) {
-              if (key !== hostKey) delete next[key]
-            }
-            next[hostKey] = boundId
-            return next
-          })
-          setAskPendingQuote(null)
-          setAskError(null)
-          if (sessionsService && typeof sessionsService.refresh === 'function') {
-            try { await sessionsService.refresh() } catch { /* Best effort. */ }
-          }
-        } catch (error) {
-          setAskError(t('ask.selectFailed', { message: errorMessage(error) }))
-        } finally {
-          setAskBusyKey((previous) => (previous === hostKey ? '' : previous))
+        if (!askSessions[targetHostKey] && askBusyKey !== targetHostKey) {
+          ensureAskSession(targetHostKey).catch(() => {})
         }
       }
       const openAskTab = () => {
@@ -3762,6 +3735,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         setAskHostKey(selectedHost.key)
         setAskPendingQuote(null)
         setAskError(null)
+        const target = hostConnections.find((connection) => connection.id === askTargets[selectedHost.key])
+          || hostConnections.find((connection) => connection.id === selectedTab)
+          || hostConnections.find((connection) => connection.state === 'running')
+          || hostConnections[0]
+        if (target) {
+          setAskTargets((previous) => ({ ...previous, [selectedHost.key]: target.id }))
+        }
         if (!askSessions[selectedHost.key] && askBusyKey !== selectedHost.key) {
           ensureAskSession(selectedHost.key).catch(() => {})
         }
@@ -3894,17 +3874,18 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         h('div', { className: 'dshssh-askhead' },
           h('span', { className: 'dshssh-asktitle' },
             `${selectedHost?.alias} · ${t('ask.title')}`),
-          h('label', { className: 'dshssh-asksessionpick' },
-            h('span', { className: 'dshssh-asksessionlabel' }, t('ask.session')),
+          h('label', { className: 'dshssh-asktargetpick' },
+            h('span', { className: 'dshssh-asktargetlabel' }, t('ask.hostTab')),
             h('select', {
               className: 'dshssh-askselect',
-              value: askSessionId,
-              disabled: askBusy,
-              'aria-label': t('ask.sessionSelect'),
-              onChange: (event) => { void selectAskSession(event.target.value) },
+              value: askTargetConnection?.id || '',
+              disabled: askConnectionChoices.length === 0,
+              'aria-label': t('ask.hostTabSelect'),
+              onChange: (event) => selectAskConnection(event.target.value),
             },
-            !askSessionId && h('option', { value: '' }, t('ask.sessionPlaceholder')),
-            askSessionChoices.map((choice) => h('option', {
+            !askTargetConnection && h('option', { value: '' },
+              t(askConnectionChoices.length === 0 ? 'ask.noOpenConnection' : 'ask.hostTabPlaceholder')),
+            askConnectionChoices.map((choice) => h('option', {
               key: choice.id,
               value: choice.id,
             }, choice.label)))),

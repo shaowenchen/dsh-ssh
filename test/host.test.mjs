@@ -91,8 +91,6 @@ async function setup(configOverride = {}, { omitConfig = false } = {}) {
   const terminals = []
   const sessionPrompts = []
   const createdSessions = []
-  const sessionRenames = []
-  const existingSessionIds = ['existing-session']
   const workspaceSessionIds = []
   const systemContexts = []
   const workspaces = [{
@@ -134,18 +132,12 @@ async function setup(configOverride = {}, { omitConfig = false } = {}) {
       getContextOrder: () => 100,
     },
     sessionController: {
-      async list() {
-        return {
-          items: existingSessionIds.concat(createdSessions.map((session) => session.sessionId))
-            .map((sessionId) => ({ sessionId })),
-        }
-      },
       async create({ cwd }) {
         const sessionId = `summary-${createdSessions.length + 1}`
         createdSessions.push({ sessionId, cwd })
         return { sessionId }
       },
-      async rename(input) { sessionRenames.push(input) },
+      async rename() {},
       async prompt(input) { sessionPrompts.push(input); return {} },
     },
     workspaceRegistry: {
@@ -208,7 +200,6 @@ async function setup(configOverride = {}, { omitConfig = false } = {}) {
     terminals,
     sessionPrompts,
     createdSessions,
-    sessionRenames,
     workspaceSessionIds,
     systemContexts,
     stored,
@@ -651,63 +642,6 @@ test('binds Ask sessions to their host for ssh_manage and prompt context', async
       ),
       /host is required/,
     )
-  } finally {
-    await fixture.cleanup()
-  }
-})
-
-test('selects an existing DSH session for Ask without renaming it', async () => {
-  const fixture = await setup()
-  try {
-    const selected = await fixture.call('POST', {
-      op: 'selectAsk',
-      key: 'web',
-      sessionId: 'existing-session',
-    })
-    assert.equal(selected.status, 200)
-    assert.equal(selected.json.sessionId, 'existing-session')
-    assert.equal(selected.json.selected, true)
-    assert.equal(selected.json.alias, 'web')
-
-    const hostContext = fixture.systemContexts.find((context) => context.name === 'dsh-ssh:host')
-    assert.match(hostContext.text({ session: { id: 'existing-session' } }), /"web"/)
-
-    const tool = fixture.getTool()
-    const executed = await tool.execute(
-      { action: 'exec', command: 'whoami' },
-      { signal: new AbortController().signal, agent: { id: 'existing-session' } },
-    )
-    assert.equal(executed.alias, 'web')
-    assertLossless(executed)
-
-    const reused = await fixture.call('POST', { op: 'ensureAsk', key: 'web' })
-    assert.equal(reused.status, 200)
-    assert.equal(reused.json.sessionId, 'existing-session')
-    assert.equal(reused.json.created, false)
-    assert.equal(fixture.sessionRenames.length, 0)
-    assert.equal(fixture.createdSessions.length, 0)
-
-    const moved = await fixture.call('POST', {
-      op: 'selectAsk',
-      key: 'bastion',
-      sessionId: 'existing-session',
-    })
-    assert.equal(moved.status, 200)
-    assert.deepEqual(moved.json.movedFrom, ['web'])
-    assert.match(hostContext.text({ session: { id: 'existing-session' } }), /"bastion"/)
-    const movedResult = await tool.execute(
-      { action: 'exec', command: 'hostname' },
-      { signal: new AbortController().signal, agent: { id: 'existing-session' } },
-    )
-    assert.equal(movedResult.alias, 'bastion')
-    assertLossless(movedResult)
-
-    const missing = await fixture.call('POST', {
-      op: 'selectAsk',
-      key: 'web',
-      sessionId: 'missing-session',
-    })
-    assert.equal(missing.status, 400)
   } finally {
     await fixture.cleanup()
   }
