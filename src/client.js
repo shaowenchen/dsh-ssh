@@ -1868,25 +1868,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 
     /* ---------- main panel ---------- */
 
-    const TAB_STORAGE_KEY = 'dsh-ssh.active-tab'
     const TERMINAL_FONT_STACK = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace'
-
-    function readStoredTab() {
-      try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          return window.localStorage.getItem(TAB_STORAGE_KEY) || 'hosts'
-        }
-      } catch { /* Storage is optional. */ }
-      return 'hosts'
-    }
-
-    function storeTab(value) {
-      try {
-        if (typeof window !== 'undefined' && window.localStorage) {
-          window.localStorage.setItem(TAB_STORAGE_KEY, value)
-        }
-      } catch { /* Storage is optional. */ }
-    }
 
     function copyHostAlias(alias, hosts) {
       const used = new Set(hosts.map((host) => String(host.alias).toLowerCase()))
@@ -2864,7 +2846,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const [refreshing, setRefreshing] = useState(false)
       const [notice, setNotice] = useState(null)
       const [scrollTarget, setScrollTarget] = useState(null)
-      const [selectedTab, setSelectedTab] = useState(() => readStoredTab())
+      const [selectedTab, setSelectedTab] = useState('hosts')
       const [confirmState, setConfirmState] = useState(null)
       const [connectionMenu, setConnectionMenu] = useState(null)
       const [totpCodes, setTotpCodes] = useState({})
@@ -2905,10 +2887,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible)
         }
       }, [source])
-
-      useEffect(() => {
-        storeTab(selectedTab)
-      }, [selectedTab])
 
       useEffect(() => {
         if (snapshot.status !== 'ready') return
