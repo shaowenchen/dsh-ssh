@@ -1255,11 +1255,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 @container (max-width:600px){
   .dshssh-stats-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@container (max-width:760px){
-  .dshssh-header{align-items:stretch;flex-direction:column;gap:6px;padding:6px 12px}
-  .dshssh-heading{width:100%}
+@container (max-width:900px){
+  .dshssh-header{gap:8px;padding:8px 12px}
+  .dshssh-heading{flex:1;min-width:0}
   .dshssh-sub{font-size:11px}
-  .dshssh-headactions{width:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;overscroll-behavior:contain}
+  .dshssh-headactions{flex:none;max-width:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;overscroll-behavior:contain}
   .dshssh-headactions::-webkit-scrollbar{display:none}
   .dshssh-header .dshssh-btn{flex:none;height:36px;padding:0 12px;font-size:13px;touch-action:manipulation}
   .dshssh-mobilehostsbtn{display:inline-flex}
@@ -1268,21 +1268,21 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-totpitem{flex:none}
   .dshssh-warnings{margin:6px 12px 0;padding:8px 10px}
   .dshssh-workspace{flex-direction:column}
-  .dshssh-hostlist{display:none;position:absolute;top:0;left:0;bottom:0;width:min(320px,88vw);max-width:none;height:100%;max-height:none;z-index:60;border-right:.5px solid var(--dsw-alias-border-l2,#d0d0d0);border-bottom:0;box-shadow:var(--dsw-elevation-panel,0 12px 34px rgba(0,0,0,.22))}
+  .dshssh-hostlist{display:none;position:absolute;top:0;left:0;bottom:0;width:min(380px,88vw);max-width:none;height:100%;max-height:none;z-index:60;border-right:.5px solid var(--dsw-alias-border-l2,#d0d0d0);border-bottom:0;box-shadow:var(--dsw-elevation-panel,0 12px 34px rgba(0,0,0,.22))}
   .dshssh-hostlist[data-open="true"]{display:flex}
   .dshssh-hostlistbackdrop{display:block;position:absolute;inset:0;z-index:55;background:var(--dsw-alias-bg-mask-1,color-mix(in srgb,#000 38%,transparent))}
   .dshssh-hostlist .dshssh-toolbar{padding:8px}
   .dshssh-hostlist .dshssh-search{height:40px}
   .dshssh-searchinput,.dshssh-input,.dshssh-textarea,.dshssh-askselect{font-size:16px}
   .dshssh-input{height:40px}
-  .dshssh-askselect{height:40px;max-width:none;width:100%}
-  .dshssh-hostlistitem{padding:8px 10px;border-radius:8px;touch-action:manipulation}
+  .dshssh-askselect{height:40px}
+  .dshssh-hostlistitem{padding:9px 10px;border-radius:8px;touch-action:manipulation}
   .dshssh-hostlistdot{margin-top:5px}
   .dshssh-hostlistalias{font-size:14px;line-height:1.35}
   .dshssh-hostlistendpoint{font-size:12px;line-height:1.4}
   .dshssh-hostlistmeta{margin-top:1px}
   .dshssh-detailpane{flex:1;min-height:0}
-  .dshssh-detailbody[data-mode="host"],.dshssh-detailbody[data-mode="stats"]{padding:10px}
+  .dshssh-detailbody[data-mode="host"],.dshssh-detailbody[data-mode="stats"]{padding:12px}
   .dshssh-tabs{padding:6px 8px;gap:6px}
   .dshssh-tabmain{height:36px;padding:0 6px 0 10px}
   .dshssh-tabclose{width:30px;height:30px}
@@ -1295,7 +1295,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-termactions{gap:4px}
   .dshssh-termview .dshssh-btn-sm,.dshssh-askhead .dshssh-btn-sm{height:32px}
   .dshssh-askhead{padding:8px 10px;gap:6px}
-  .dshssh-asktargetpick{flex:1 1 100%;max-width:none}
   .dshssh-footer{padding:6px 10px}
   .dshssh-action-error{margin:0 10px 8px}
   .dshssh-modalbackdrop{padding:12px}
@@ -1308,6 +1307,35 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-stats-actions .dshssh-segbtn{flex:1}
   .dshssh-recitem{grid-template-columns:80px minmax(0,1fr)}
   .dshssh-recmeta,.dshssh-recfile{grid-column:2}
+  .dshssh-root button,.dshssh-root select{touch-action:manipulation}
+}
+@container (max-width:600px){
+  .dshssh-header{align-items:stretch;flex-direction:column;gap:6px;padding:6px 12px}
+  .dshssh-heading{width:100%}
+  .dshssh-headactions{width:100%}
+  .dshssh-asktargetpick{flex:1 1 100%;max-width:none}
+  .dshssh-askselect{width:100%;max-width:none}
+}
+@media (pointer: coarse){
+  .dshssh-header{gap:8px;padding:8px 12px}
+  .dshssh-header .dshssh-btn{flex:none;height:36px;padding:0 12px;font-size:13px;touch-action:manipulation}
+  .dshssh-headactions{flex-wrap:nowrap;max-width:100%;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;overscroll-behavior:contain}
+  .dshssh-headactions::-webkit-scrollbar{display:none}
+  .dshssh-searchinput,.dshssh-input,.dshssh-textarea,.dshssh-askselect{font-size:16px}
+  .dshssh-input{height:40px}
+  .dshssh-hostlist .dshssh-search{height:40px}
+  .dshssh-askselect{height:40px}
+  .dshssh-tabs{padding:6px 8px;gap:6px}
+  .dshssh-tabmain{height:36px;padding:0 6px 0 10px}
+  .dshssh-tabclose{width:30px;height:30px}
+  .dshssh-tab-add{width:34px;height:36px}
+  .dshssh-hostlistitem{padding:9px 10px;border-radius:8px}
+  .dshssh-hostlistdot{margin-top:5px}
+  .dshssh-hostlistalias{font-size:14px;line-height:1.35}
+  .dshssh-hostlistendpoint{font-size:12px;line-height:1.4}
+  .dshssh-hostlistmeta{margin-top:1px}
+  .dshssh-hostdetailactions .dshssh-btn{min-height:36px}
+  .dshssh-termview .dshssh-btn-sm,.dshssh-askhead .dshssh-btn-sm{height:32px}
   .dshssh-root button,.dshssh-root select{touch-action:manipulation}
 }
 @media (prefers-reduced-motion: reduce){
