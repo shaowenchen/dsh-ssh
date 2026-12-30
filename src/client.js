@@ -3980,7 +3980,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }, h(IconPlus, { size: 14 }))
       const tabs = selectedHost && h('div', {
         className: 'dshssh-tabs', role: 'group', 'aria-label': t('tab.label'),
-      }, connectionTabs, askTab, addTab)
+      }, askTab, connectionTabs, addTab)
 
       const askBody = askSessionId
         ? h(EmbeddedAskSession, {
