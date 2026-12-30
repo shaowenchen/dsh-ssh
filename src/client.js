@@ -116,6 +116,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'host.testing': '测试中…',
       'host.details': '详情',
       'host.list': '主机列表',
+      'host.menu.label': '主机操作',
       'host.hideDetails': '收起',
       'host.lastConnected': '最近连接 {time}',
       'host.defaultUser': '默认用户',
@@ -375,6 +376,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'host.testing': 'Testing…',
       'host.details': 'Details',
       'host.list': 'Host list',
+      'host.menu.label': 'Host actions',
       'host.hideDetails': 'Hide',
       'host.lastConnected': 'Last connected {time}',
       'host.defaultUser': 'default user',
@@ -1991,7 +1993,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 
     function HostListItem({
       host, t, active, connecting, connectingAny, existingConnection,
-      connectionCount, onSelect,
+      connectionCount, onSelect, onMenu,
     }) {
       const statusText = connecting
         ? t('host.connecting')
@@ -2006,6 +2008,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         'data-connecting': connecting || undefined,
         id: `dshssh-row-${encodeURIComponent(host.key)}`,
         onClick: () => onSelect(host),
+        onContextMenu: (event) => onMenu(event, host),
       },
       h('span', {
         className: 'dshssh-hostlistdot',
@@ -3051,6 +3054,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const [hostListOpen, setHostListOpen] = useState(true)
       const [confirmState, setConfirmState] = useState(null)
       const [connectionMenu, setConnectionMenu] = useState(null)
+      const [hostMenu, setHostMenu] = useState(null)
       const [connectionHosts, setConnectionHosts] = useState({})
       const [askTargets, setAskTargets] = useState({})
       const [immersive, setImmersive] = useState(false)
@@ -3161,16 +3165,17 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }, [modal, confirmState])
 
       useEffect(() => {
-        if (!connectionMenu) return undefined
+        if (!connectionMenu && !hostMenu) return undefined
         const onKey = (event) => {
           if (event.key !== 'Escape') return
           event.preventDefault()
           event.stopPropagation()
           setConnectionMenu(null)
+          setHostMenu(null)
         }
         window.addEventListener('keydown', onKey, true)
         return () => window.removeEventListener('keydown', onKey, true)
-      }, [connectionMenu])
+      }, [connectionMenu, hostMenu])
 
       useEffect(() => {
         if (!connectionMenu) return
@@ -3178,6 +3183,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           setConnectionMenu(null)
         }
       }, [connectionMenu, data.connections])
+
+      useEffect(() => {
+        if (!hostMenu) return
+        if (!data.hosts.some((host) => host.key === hostMenu.hostKey)) {
+          setHostMenu(null)
+        }
+      }, [hostMenu, data.hosts])
 
       useEffect(() => {
         if (snapshot.status !== 'ready') return
@@ -3251,13 +3263,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         if (!immersive || typeof document === 'undefined') return undefined
         const onKey = (event) => {
           if (event.key !== 'Escape' || document.fullscreenElement
-            || modal || confirmState || connectionMenu) return
+            || modal || confirmState || connectionMenu || hostMenu) return
           event.preventDefault()
           void toggleImmersive()
         }
         document.addEventListener('keydown', onKey)
         return () => document.removeEventListener('keydown', onKey)
-      }, [immersive, toggleImmersive, modal, confirmState, connectionMenu])
+      }, [immersive, toggleImmersive, modal, confirmState, connectionMenu, hostMenu])
 
       useEffect(() => {
         if (!askHostKey || askHostKey === selectedHostKey) return
@@ -3885,12 +3897,24 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }
       const openConnectionMenu = (event, connection) => {
         event.preventDefault()
+        setHostMenu(null)
         const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1280
         const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800
         setConnectionMenu({
           connectionId: connection.id,
           x: Math.max(8, Math.min(event.clientX, viewportWidth - 208)),
           y: Math.max(8, Math.min(event.clientY, viewportHeight - 280)),
+        })
+      }
+      const openHostMenu = (event, host) => {
+        event.preventDefault()
+        setConnectionMenu(null)
+        const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1280
+        const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800
+        setHostMenu({
+          hostKey: host.key,
+          x: Math.max(8, Math.min(event.clientX, viewportWidth - 208)),
+          y: Math.max(8, Math.min(event.clientY, viewportHeight - 140)),
         })
       }
       const connectionTabs = hostConnections.map((connection) => {
@@ -4173,6 +4197,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           setAskPendingQuote(null)
           setAskError(null)
           setConnectionMenu(null)
+          setHostMenu(null)
         }
         content = h('div', { className: 'dshssh-list' },
           filtered.map((host) => {
@@ -4191,6 +4216,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               existingConnection,
               connectionCount: hostConnections.length,
               onSelect: selectHost,
+              onMenu: openHostMenu,
             })
           }))
       }
@@ -4287,6 +4313,44 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem', 'data-tone': 'danger',
               onClick: () => { closeMenu(); void closeManyConnections(hostConnections) },
             }, t('connection.menu.closeAll'))))
+        }
+      }
+
+      let hostMenuNode = null
+      if (hostMenu) {
+        const menuHost = data.hosts.find((host) => host.key === hostMenu.hostKey)
+        if (menuHost) {
+          const closeMenu = () => setHostMenu(null)
+          hostMenuNode = h(React.Fragment, null,
+            h('div', {
+              className: 'dshssh-menubackdrop',
+              onMouseDown: (event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                closeMenu()
+              },
+              onContextMenu: (event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                closeMenu()
+              },
+            }),
+            h('div', {
+              className: 'dshssh-menu', role: 'menu',
+              'aria-label': t('host.menu.label'),
+              style: { left: `${hostMenu.x}px`, top: `${hostMenu.y}px` },
+              onKeyDown: (event) => handleMenuKeyDown(event, closeMenu),
+            },
+            h('button', {
+              type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+              autoFocus: true,
+              onClick: () => { closeMenu(); openCopy(menuHost) },
+            }, t('host.duplicate')),
+            h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
+            h('button', {
+              type: 'button', className: 'dshssh-menuitem', role: 'menuitem', 'data-tone': 'danger',
+              onClick: () => { closeMenu(); void removeHost(menuHost) },
+            }, t('host.remove'))))
         }
       }
 
@@ -4414,6 +4478,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
                 onClick: () => setNotice(null),
               }, h(IconClose, { size: 13 }))))),
         dialog,
+        hostMenuNode,
         connectionMenuNode)
     }
 
