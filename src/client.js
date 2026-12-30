@@ -3382,6 +3382,23 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         }
       }, [source, sessionsService, t])
 
+      const activateHostInsights = useCallback((hostKey) => {
+        if (!hostKey) return
+        setAskHostKey(hostKey)
+        setAskPendingQuote(null)
+        setAskError(null)
+        if (!askSessions[hostKey] && askBusyKey !== hostKey) {
+          ensureAskSession(hostKey).catch(() => {})
+        }
+      }, [askSessions, askBusyKey, ensureAskSession])
+
+      useEffect(() => {
+        if (snapshot.status !== 'ready') return
+        if (!selectedHostKey || selectedTab !== 'hosts') return
+        if (askHostKey === selectedHostKey) return
+        activateHostInsights(selectedHostKey)
+      }, [snapshot.status, selectedHostKey, selectedTab, askHostKey, activateHostInsights])
+
       const recoverAskSession = useCallback(async (hostKey) => {
         try {
           return await ensureAskSession(hostKey, true)
@@ -3536,23 +3553,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         } finally {
           setConnectingKey(null)
         }
-      }
-
-      const openHost = async (host) => {
-        setSelectedHostKey(host.key)
-        setStatsOpen(false)
-        setAskHostKey(null)
-        setAskPendingQuote(null)
-        setAskError(null)
-        const hostConnections = data.connections
-          .filter((connection) => connection.hostKey === host.key)
-          .sort((left, right) => (right.createdAt ?? 0) - (left.createdAt ?? 0))
-        if (hostConnections.length > 0) {
-          const target = hostConnections.find((connection) => connection.state === 'running') ?? hostConnections[0]
-          setSelectedTab(target.id)
-          return
-        }
-        await connectHost(host, { forceNew: true })
       }
 
       const closeConnection = async (connection) => {
@@ -3839,7 +3839,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const hostConnections = selectedHost
         ? connections.filter((connection) => connection.hostKey === selectedHost.key)
         : []
-      const askActive = Boolean(selectedHost && askHostKey === selectedHost.key)
+      const askActive = Boolean(selectedHost && (askHostKey === selectedHost.key || !selectedConnection))
       const askSessionId = selectedHost ? askSessions[selectedHost.key] || '' : ''
       const askBusy = Boolean(selectedHost && askBusyKey === selectedHost.key)
       const askTargetConnection = (() => {
@@ -3914,7 +3914,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         setHostMenu({
           hostKey: host.key,
           x: Math.max(8, Math.min(event.clientX, viewportWidth - 208)),
-          y: Math.max(8, Math.min(event.clientY, viewportHeight - 140)),
+          y: Math.max(8, Math.min(event.clientY, viewportHeight - 236)),
         })
       }
       const connectionTabs = hostConnections.map((connection) => {
@@ -3958,26 +3958,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           onContextMenu: (event) => openConnectionMenu(event, connection),
         }, mainButton, closeButton)
       })
-      const detailsTab = selectedHost && h('div', {
-        key: `details:${selectedHost.key}`,
-        className: 'dshssh-tab',
-        'data-active': !askActive && selectedTab === 'hosts',
-        'data-state': 'host',
-      }, h('button', {
-        type: 'button', className: 'dshssh-tabmain',
-        'aria-current': !askActive && selectedTab === 'hosts' ? 'page' : undefined,
-        'aria-label': t('host.details'),
-        title: t('host.details'),
-        onClick: () => {
-          setSelectedTab('hosts')
-          if (askHostKey) {
-            setAskHostKey(null)
-            setAskPendingQuote(null)
-            setAskError(null)
-          }
-        },
-      }, h('span', { className: 'dshssh-tabdot', 'data-state': 'host', 'aria-hidden': 'true' }),
-      h('span', { className: 'dshssh-tablabel' }, t('host.details'))))
       const askTab = selectedHost && h('div', {
         key: `ask:${selectedHost.key}`,
         className: 'dshssh-tab',
@@ -4000,7 +3980,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }, h(IconPlus, { size: 14 }))
       const tabs = selectedHost && h('div', {
         className: 'dshssh-tabs', role: 'group', 'aria-label': t('tab.label'),
-      }, detailsTab, connectionTabs, askTab, addTab)
+      }, connectionTabs, askTab, addTab)
 
       const askBody = askSessionId
         ? h(EmbeddedAskSession, {
@@ -4193,11 +4173,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           setSelectedTab('hosts')
           setHostListOpen(false)
           setStatsOpen(false)
-          setAskHostKey(null)
-          setAskPendingQuote(null)
-          setAskError(null)
           setConnectionMenu(null)
           setHostMenu(null)
+          activateHostInsights(host.key)
         }
         content = h('div', { className: 'dshssh-list' },
           filtered.map((host) => {
@@ -4320,6 +4298,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       if (hostMenu) {
         const menuHost = data.hosts.find((host) => host.key === hostMenu.hostKey)
         if (menuHost) {
+          const menuHostConnections = data.connections.filter((connection) => connection.hostKey === menuHost.key)
           const closeMenu = () => setHostMenu(null)
           hostMenuNode = h(React.Fragment, null,
             h('div', {
@@ -4346,6 +4325,19 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               autoFocus: true,
               onClick: () => { closeMenu(); openCopy(menuHost) },
             }, t('host.duplicate')),
+            menuHost.source !== 'adhoc' && h('button', {
+              type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+              onClick: () => { closeMenu(); openEdit(menuHost) },
+            }, t('host.edit')),
+            h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
+            h('button', {
+              type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+              disabled: menuHostConnections.length === 0,
+              title: menuHostConnections.length > 0
+                ? t('host.closeAllLabel', { alias: menuHost.alias, count: menuHostConnections.length })
+                : undefined,
+              onClick: () => { closeMenu(); void closeAllHostConnections(menuHost) },
+            }, t('host.closeConnection')),
             h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem', 'data-tone': 'danger',
@@ -4353,61 +4345,6 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             }, t('host.remove'))))
         }
       }
-
-      const hostConnecting = selectedHost ? connectingKey === selectedHost.key : false
-      const hostConnectionsSorted = selectedHost
-        ? hostConnections.slice().sort((left, right) => (right.createdAt ?? 0) - (left.createdAt ?? 0))
-        : []
-      const hostStatusConnection = hostConnectionsSorted.find((connection) => connection.state === 'running')
-        ?? hostConnectionsSorted[0]
-      const hostOverview = selectedHost && h('div', { className: 'dshssh-hostdetail' },
-        h('div', { className: 'dshssh-hostdetailhead' },
-          h('div', { className: 'dshssh-hostdetailtitlewrap' },
-            h('div', { className: 'dshssh-hostdetailtitleline' },
-              h('h2', { className: 'dshssh-hostdetailtitle' }, selectedHost.alias),
-              selectedHost.source === 'adhoc' && h('span', { className: 'dshssh-pill' }, t('badge.manual')),
-              selectedHost.proxyJump && h('span', { className: 'dshssh-pill' },
-                t('badge.jump', { jump: selectedHost.proxyJump })),
-              hostStatusConnection && h('span', {
-                className: 'dshssh-pill', 'data-state': hostStatusConnection.state,
-              }, connectionStateText(t, hostStatusConnection.state)),
-              hostConnections.length > 0 && h('span', { className: 'dshssh-hostlistcount' },
-                t('footer.connections', { count: hostConnections.length })),
-              ...(selectedHost.tags ?? []).map((tag) => h('span', { className: 'dshssh-tag', key: tag }, tag))),
-            h('div', { className: 'dshssh-hostdetailendpoint dshssh-mono' },
-              `${selectedHost.user ? `${selectedHost.user}@` : ''}${selectedHost.hostname}${selectedHost.port && selectedHost.port !== 22 ? `:${selectedHost.port}` : ''}`),
-            selectedHost.lastConnectedAt && h('div', { className: 'dshssh-hint' },
-              t('host.lastConnected', { time: formatDateTime(selectedHost.lastConnectedAt) }))),
-          h('div', { className: 'dshssh-hostdetailactions' },
-            h('button', {
-              type: 'button', className: 'dshssh-btn dshssh-btn-primary',
-              disabled: hostConnecting || connectingKey !== null,
-              onClick: () => void openHost(selectedHost),
-            }, hostConnecting
-              ? h(React.Fragment, null, h(Spinner), t('host.connecting'))
-              : h(React.Fragment, null, h(IconPlay, { size: 13 }),
-                t(hostConnections.length > 0 ? 'host.open' : 'host.connect'))),
-            hostConnections.length > 0 && h('button', {
-              type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
-              'aria-label': t('host.closeAllLabel', { alias: selectedHost.alias, count: hostConnections.length }),
-              title: t('host.closeAllLabel', { alias: selectedHost.alias, count: hostConnections.length }),
-              onClick: () => void closeAllHostConnections(selectedHost),
-            }, h(IconPower, { size: 13 }), t('host.closeConnection')),
-            h('button', {
-              type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
-              'aria-label': t('host.duplicateLabel', { alias: selectedHost.alias }),
-              onClick: () => openCopy(selectedHost),
-            }, h(IconCopy, { size: 13 }), t('host.duplicate')),
-            selectedHost.source !== 'adhoc' && h('button', {
-              type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
-              'aria-label': t('host.editLabel', { alias: selectedHost.alias }),
-              onClick: () => openEdit(selectedHost),
-            }, h(IconEdit, { size: 13 }), t('host.edit')),
-            h('button', {
-              type: 'button', className: 'dshssh-btn dshssh-btn-ghost dshssh-btn-danger',
-              'aria-label': t('host.removeLabel', { alias: selectedHost.alias }),
-              onClick: () => void removeHost(selectedHost),
-            }, h(IconTrash, { size: 13 }), t('host.remove')))))
 
       const hostListPane = h('aside', {
         className: 'dshssh-hostlist',
@@ -4423,7 +4360,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             tabs,
             h('div', {
               className: 'dshssh-detailbody',
-              'data-mode': selectedConnection ? (askActive ? 'ask' : 'terminal') : (askActive ? 'ask' : 'host'),
+              'data-mode': selectedConnection ? (askActive ? 'ask' : 'terminal') : 'ask',
             },
             selectedConnection
               ? h(React.Fragment, null,
@@ -4445,9 +4382,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
                   onReconnect: (connection) => { void reconnect(connection) },
                   onRefresh: reloadConnections,
                 })))
-              : askActive
-                ? askPane
-                : hostOverview))
+              : askPane))
           : h('section', { className: 'dshssh-detailpane' },
             h('div', { className: 'dshssh-detailbody', 'data-mode': 'empty' },
               h('div', { className: 'dshssh-empty' },
