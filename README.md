@@ -16,13 +16,15 @@ The panel lists hosts from your OpenSSH configuration by recent use and opens ea
 
 ## Install
 
-This checkout is a local DeepSeek Harness bundle. Install it from the plugin manager or with the CLI:
+This repository is a DeepSeek Harness plugin bundle. Install or update it directly from GitHub:
 
 ```sh
-dsh plugin --profile web add file:/home/shaowenchen/Code/dsh-ssh
+dsh plugin --profile web add github:shaowenchen/dsh-ssh
+# update later
+dsh plugin --profile web update dsh-ssh
 ```
 
-Or in the Web UI open **Plugins → Add plugin** and choose this directory. Restart `dsh web` after installing (the profile uses `patchReload: startup`).
+Installing from a local `link:` or `file:` path is deprecated. For local development, commit and `git push` to GitHub first, then run `dsh plugin --profile web update dsh-ssh` so the profile installs the pushed GitHub commit instead of linking the working directory. Or install the same GitHub source from the Web UI plugin manager. Restart `dsh web` after installing or updating (the profile uses `patchReload: startup`).
 
 Requirements: dsh `>=0.3.0-rc.1 <0.5.0`, Node `>=22`, and a local `ssh` client. The embedded terminal is bundled from `@xterm/xterm`; connections use the Web profile's subprocess PTY service.
 

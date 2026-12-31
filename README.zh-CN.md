@@ -16,13 +16,15 @@
 
 ## 安装
 
-本仓库是一个本地 DeepSeek Harness 插件包。可以通过插件管理页面安装，或使用命令行：
+本仓库是 DeepSeek Harness 插件包，直接从 GitHub 安装或更新：
 
 ```sh
-dsh plugin --profile web add file:/home/shaowenchen/Code/dsh-ssh
+dsh plugin --profile web add github:shaowenchen/dsh-ssh
+# 后续升级
+dsh plugin --profile web update dsh-ssh
 ```
 
-也可以在 Web UI 中打开 **插件 → 添加插件**，选择本目录。安装后需要重启 `dsh web`（当前 profile 使用 `patchReload: startup`）。
+本地 `link:` / `file:` 安装已废弃。本地修改代码后必须先 commit 并 `git push` 到 GitHub，再执行 `dsh plugin --profile web update dsh-ssh`，让 profile 安装 GitHub 上已推送的提交，而不是链接本地工作目录。也可以在 Web UI 插件管理中使用同一个 GitHub 源安装。安装或更新后需要重启 `dsh web`（当前 profile 使用 `patchReload: startup`）。
 
 要求：dsh `>=0.3.0-rc.1 <0.5.0`、Node `>=22`，以及本机 `ssh` 客户端。内置终端由 `@xterm/xterm` 打包进插件；连接使用 Web profile 的 subprocess PTY 服务。
 
