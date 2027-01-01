@@ -904,6 +904,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       return h(Icon, { size }, h('path', { d: 'M6 6l12 12' }), h('path', { d: 'M18 6 6 18' }))
     }
 
+    function IconMore({ size = 16 }) {
+      return h(Icon, { size },
+        h('circle', { cx: 5, cy: 12, r: 1.3, fill: 'currentColor', stroke: 'none' }),
+        h('circle', { cx: 12, cy: 12, r: 1.3, fill: 'currentColor', stroke: 'none' }),
+        h('circle', { cx: 19, cy: 12, r: 1.3, fill: 'currentColor', stroke: 'none' }))
+    }
+
     function IconCopy({ size = 15 }) {
       return h(Icon, { size },
         h('rect', { x: 8, y: 8, width: 12, height: 12, rx: 2 }),
@@ -1046,7 +1053,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-btn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2,#f5f5f5);color:var(--dsw-alias-label-primary,#1a1a1a);border-color:var(--dsw-alias-border-l2,#d0d0d0)}
 .dshssh-btn[data-active="true"]{border-color:var(--dsw-alias-brand-primary,#4d6bfe);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 8%,transparent);color:var(--dsw-alias-brand-primary,#4d6bfe)}
 .dshssh-btn:disabled{opacity:.55;cursor:default}
-.dshssh-btn:focus-visible,.dshssh-chip:focus-visible,.dshssh-iconbtn:focus-visible,.dshssh-aliasbtn:focus-visible,.dshssh-searchclear:focus-visible,.dshssh-tabmain:focus-visible,.dshssh-tab-hosts:focus-visible,.dshssh-tabclose:focus-visible,.dshssh-tab-add:focus-visible,.dshssh-menuitem:focus-visible,.dshssh-action-error-close:focus-visible,.dshssh-actionbtn:focus-visible,.dshssh-totpcopy:focus-visible,.dshssh-totpremove:focus-visible,.dshssh-segbtn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4d6bfe);outline-offset:2px}
+.dshssh-btn:focus-visible,.dshssh-chip:focus-visible,.dshssh-iconbtn:focus-visible,.dshssh-aliasbtn:focus-visible,.dshssh-searchclear:focus-visible,.dshssh-tabmain:focus-visible,.dshssh-tab-hosts:focus-visible,.dshssh-tabclose:focus-visible,.dshssh-tab-add:focus-visible,.dshssh-tab-more:focus-visible,.dshssh-drawerclose:focus-visible,.dshssh-hostmore:focus-visible,.dshssh-termmore:focus-visible,.dshssh-menuitem:focus-visible,.dshssh-action-error-close:focus-visible,.dshssh-actionbtn:focus-visible,.dshssh-totpcopy:focus-visible,.dshssh-totpremove:focus-visible,.dshssh-segbtn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#4d6bfe);outline-offset:2px}
 .dshssh-btn-primary{border-color:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary,#4d6bfe));background:var(--dsw-alias-button-primary-fill,var(--dsw-alias-brand-primary,#4d6bfe));color:var(--dsw-alias-label-primary-foreground,#fff)}
 .dshssh-btn-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover,var(--dsw-alias-brand-primary,#4d6bfe));color:var(--dsw-alias-label-primary-foreground,#fff)}
 .dshssh-btn-danger{border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 55%,var(--dsw-alias-border-l1,#e2e2e2));color:var(--dsw-alias-state-error-primary,#e5484d)}
@@ -1075,15 +1082,20 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-list{display:flex;flex-direction:column;gap:8px}
 .dshssh-workspace{position:relative;display:flex;flex:1;align-items:stretch;min-height:0;min-width:0}
 .dshssh-mobilehostsbtn{display:none}
+.dshssh-drawerclose{display:none;align-items:center;justify-content:center;width:40px;height:40px;flex:none;padding:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);cursor:pointer}
+.dshssh-drawerclose:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3);color:var(--dsw-alias-label-primary,#1a1a1a)}
 .dshssh-hostlistbackdrop{display:none}
 .dshssh-hostlist{display:flex;flex-direction:column;flex:none;width:clamp(220px,15vw,240px);max-width:42%;min-width:0;min-height:0;overflow:hidden;padding:0;border-right:.5px solid var(--dsw-alias-border-l2,#d0d0d0);background:var(--dsw-alias-bg-layer-1,#fff)}
 .dshssh-hostlist .dshssh-toolbar{flex:none;padding:8px;border-bottom:.5px solid var(--dsw-alias-border-l1,#e6e6e6)}
 .dshssh-hostlist .dshssh-search{max-width:none;flex:1 1 auto;height:32px;border-radius:8px;background:var(--dsw-alias-bg-base,#fafafa)}
 .dshssh-hostlist .dshssh-list{flex:1;min-height:0;overflow-y:auto;padding:8px;gap:2px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .dshssh-hostlist .dshssh-empty{flex:1;min-height:0;overflow:auto;border:0;border-radius:0;background:transparent;padding:20px 12px;justify-content:center}
-.dshssh-hostlistitem{display:flex;align-items:flex-start;gap:7px;width:100%;min-width:0;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .12s ease}
+.dshssh-hostlistrow{display:flex;align-items:center;gap:2px;min-width:0;border-radius:6px}
+.dshssh-hostlistitem{display:flex;align-items:flex-start;gap:7px;flex:1 1 auto;width:auto;min-width:0;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:background .12s ease}
 .dshssh-hostlistitem:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3)}
 .dshssh-hostlistitem[data-active="true"]{background:color-mix(in srgb,var(--dsw-alias-brand-primary,#4d6bfe) 10%,transparent)}
+.dshssh-hostmore{display:none;align-items:center;justify-content:center;width:40px;height:40px;flex:none;padding:0;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-tertiary,#8a8a8a);cursor:pointer}
+.dshssh-hostmore:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3);color:var(--dsw-alias-label-primary,#1a1a1a)}
 .dshssh-hostlistdot{width:7px;height:7px;margin-top:6px;border-radius:50%;flex:none;background:var(--dsw-alias-label-tertiary,#b0b0b0)}
 .dshssh-hostlistdot[data-state="running"]{background:var(--dsw-alias-state-success-primary,#2f8f46)}
 .dshssh-hostlistdot[data-state="failed"]{background:var(--dsw-alias-state-error-primary,#e5484d)}
@@ -1198,7 +1210,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-chart-track{display:flex;align-items:flex-end;height:120px;border-radius:3px;background:var(--dsw-alias-bg-layer-2,#f2f3f5);overflow:hidden}
 .dshssh-chart-bar{width:100%;min-height:2px;border-radius:3px 3px 0 0;background:var(--dsw-alias-brand-primary,#4d6bfe);transition:height .2s ease}
 .dshssh-chart-label{font-size:9px;line-height:1;color:var(--dsw-alias-label-tertiary,#8a8a8a);text-align:center;white-space:nowrap}
-.dshssh-stats-tablewrap{overflow-x:auto}
+.dshssh-stats-tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .dshssh-stats-table{min-width:680px;display:flex;flex-direction:column}
 .dshssh-stats-row{display:grid;grid-template-columns:minmax(180px,2.2fr) 70px 80px 90px 80px 120px;gap:8px;align-items:center;padding:8px 2px;border-top:1px solid var(--dsw-alias-border-l1,#e6e6e6);font-size:12px;color:var(--dsw-alias-label-secondary,#6b6b6b);transition:background .15s ease}
 .dshssh-stats-row:not(.dshssh-stats-row-head):hover{background:var(--dsw-alias-bg-layer-2,#f2f3f5);border-radius:8px}
@@ -1219,7 +1231,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-stats-message{padding:8px 10px;border-radius:9px;font-size:12px;background:var(--dsw-alias-bg-layer-2,#f2f3f5);color:var(--dsw-alias-label-secondary,#6b6b6b)}
 .dshssh-stats-message[data-tone="error"]{color:var(--dsw-alias-state-error-primary,#e5484d);background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 8%,transparent)}
 .dshssh-stats-message[data-tone="success"]{color:var(--dsw-alias-state-success-primary,#2f8f46)}
-.dshssh-tabs{flex:none;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0;padding:6px 10px;border-bottom:.5px solid var(--dsw-alias-border-l2,#d0d0d0);background:var(--dsw-alias-bg-base,#fafafa);overflow-x:auto;scrollbar-width:thin}
+.dshssh-tabs{flex:none;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0;padding:6px 10px;border-bottom:.5px solid var(--dsw-alias-border-l2,#d0d0d0);background:var(--dsw-alias-bg-base,#fafafa);overflow-x:auto;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .dshssh-tab{display:inline-flex;align-items:center;flex:none;min-width:0;max-width:260px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b)}
 .dshssh-tab:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3)}
 .dshssh-tab[data-active="true"]{background:var(--dsw-alias-bg-layer-1,#fff);border-color:var(--dsw-alias-border-l1,#e6e6e6);color:var(--dsw-alias-label-primary,#1a1a1a)}
@@ -1239,6 +1251,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-tabclose:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3);color:var(--dsw-alias-label-primary,#1a1a1a)}
 .dshssh-tab-add{display:inline-flex;align-items:center;justify-content:center;width:28px;height:30px;flex:none;border:1px dashed var(--dsw-alias-border-l2,#d0d0d0);border-radius:7px;background:transparent;color:var(--dsw-alias-label-tertiary,#8a8a8a);cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease}
 .dshssh-tab-add:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3);border-color:var(--dsw-alias-brand-primary,#4d6bfe);color:var(--dsw-alias-brand-primary,#4d6bfe)}
+.dshssh-tab-more{display:none;align-items:center;justify-content:center;width:40px;height:40px;flex:none;padding:0;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-tertiary,#8a8a8a);cursor:pointer}
+.dshssh-tab-more:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3);color:var(--dsw-alias-label-primary,#1a1a1a)}
 .dshssh-menubackdrop{position:fixed;inset:0;z-index:1090}
 .dshssh-menu{position:fixed;z-index:1100;min-width:196px;max-width:280px;padding:5px;display:flex;flex-direction:column;gap:1px;border:1px solid var(--dsw-alias-border-l2,#d0d0d0);border-radius:11px;background:var(--dsw-alias-bg-overlay,#fff);box-shadow:0 12px 34px rgba(0,0,0,.22);font-family:var(--dsw-font-family,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif);font-size:12.5px}
 .dshssh-menuitem{display:flex;align-items:center;width:100%;height:30px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);font:inherit;text-align:left;cursor:pointer;white-space:nowrap}
@@ -1249,7 +1263,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-menusep{height:1px;margin:4px 6px;background:var(--dsw-alias-border-l1,#e6e6e6)}
 .dshssh-termwrap{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .dshssh-termview{display:flex;flex:1;flex-direction:column;gap:0;min-width:0;min-height:0;overflow:hidden}
-.dshssh-termview:fullscreen,.dshssh-termview:-webkit-full-screen{display:flex;flex-direction:column;width:100vw;height:100vh;box-sizing:border-box;padding:12px;gap:10px;background:var(--dsw-alias-bg-base,#fafafa);overflow:hidden}
+.dshssh-termview:fullscreen,.dshssh-termview:-webkit-full-screen{display:flex;flex-direction:column;width:100vw;height:100vh;box-sizing:border-box;padding:calc(12px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px));gap:10px;background:var(--dsw-alias-bg-base,#fafafa);overflow:hidden}
 .dshssh-termview:fullscreen .dshssh-termhost,.dshssh-termview:-webkit-full-screen .dshssh-termhost{flex:1 1 auto;height:auto;min-height:0;max-height:none;border-radius:10px}
 .dshssh-termhead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 12px;border-bottom:.5px solid var(--dsw-alias-border-l1,#e6e6e6);background:var(--dsw-alias-bg-layer-1,#fff)}
 .dshssh-termmeta{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;min-width:0;font-size:12.5px}
@@ -1261,6 +1275,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-termstate[data-state="failed"]::before{background:var(--dsw-alias-state-error-primary,#e5484d)}
 .dshssh-rec{display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:4px;background:color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 12%,transparent);color:var(--dsw-alias-state-error-primary,#e5484d);font-size:9.5px;font-weight:700;line-height:1;letter-spacing:.05em}
 .dshssh-termactions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dshssh-termmore{display:none;align-items:center;justify-content:center;width:40px;height:40px;flex:none;padding:0;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--dsw-alias-label-secondary,#6b6b6b);cursor:pointer}
+.dshssh-termmore:hover{background:var(--dsw-alias-bg-layer-2,#f0f1f3);color:var(--dsw-alias-label-primary,#1a1a1a)}
 .dshssh-termhost{flex:1;width:100%;height:auto;min-height:0;overflow:hidden;border:0;border-radius:0;background:var(--dsw-alias-bg-base,#fafafa);color:var(--dsw-alias-label-primary,#1a1a1a)}
 .dshssh-termhost .xterm{height:100%;padding:6px}
 .dshssh-termfoot{flex:none;padding:4px 12px;font-size:11.5px;color:var(--dsw-alias-label-tertiary,#8a8a8a);overflow-wrap:anywhere}
@@ -1287,7 +1303,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 @keyframes dshssh-spin{to{transform:rotate(360deg)}}
 @keyframes dshssh-rotate{to{transform:rotate(360deg)}}
 .dshssh-modalbackdrop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.38)}
-.dshssh-modal{width:min(560px,100%);max-height:min(82vh,760px);overflow:auto;border:1px solid var(--dsw-alias-border-l2,#d0d0d0);border-radius:16px;background:var(--dsw-alias-bg-overlay,#fff);color:var(--dsw-alias-label-primary,#1a1a1a);box-shadow:0 18px 50px rgba(0,0,0,.24);font-family:var(--dsw-font-family,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif);font-size:14px;line-height:1.5}
+.dshssh-modal{width:min(560px,100%);max-height:min(82vh,760px);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1px solid var(--dsw-alias-border-l2,#d0d0d0);border-radius:16px;background:var(--dsw-alias-bg-overlay,#fff);color:var(--dsw-alias-label-primary,#1a1a1a);box-shadow:0 18px 50px rgba(0,0,0,.24);font-family:var(--dsw-font-family,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif);font-size:14px;line-height:1.5}
 .dshssh-modal *{box-sizing:border-box}
 .dshssh-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 0}
 .dshssh-modal-title{margin:0;font-size:16px;font-weight:650;color:var(--dsw-alias-label-primary,#1a1a1a)}
@@ -1311,6 +1327,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-statcard:last-child:nth-child(odd){grid-column:span 2}
 }
 @media (pointer: coarse){
+  .dshssh-hostmore,.dshssh-tab-more,.dshssh-termmore{display:inline-flex}
   .dshssh-header .dshssh-btn{flex:none;height:40px;padding:0 12px;font-size:13px;touch-action:manipulation}
   .dshssh-btn{height:40px;padding:0 14px;font-size:13px;touch-action:manipulation}
   .dshssh-btn-sm{height:40px;padding:0 12px;border-radius:9px;font-size:12.5px}
@@ -1330,12 +1347,16 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-hostlistendpoint{font-size:12px;line-height:1.4}
   .dshssh-hostlistmeta{margin-top:1px}
   .dshssh-totpitem{height:44px}
-  .dshssh-totpcopy{height:40px;min-width:36px;padding:0 10px;font-size:12.5px}
+  .dshssh-totpcopy{height:40px;min-width:40px;padding:0 10px;font-size:12.5px}
   .dshssh-totpremove{width:40px;height:40px}
   .dshssh-segbtn{height:40px}
   .dshssh-menuitem{height:40px}
   .dshssh-action-error-close{width:40px;height:40px}
+  .dshssh-termhost .xterm-helper-textarea{font-size:16px!important}
   .dshssh-root button,.dshssh-root select{touch-action:manipulation}
+}
+@media (pointer: coarse) and (max-width: 900px){
+  .dshssh-drawerclose{display:inline-flex}
 }
 @container (max-width:900px){
   .dshssh-header{gap:6px;padding:8px 12px}
@@ -1348,9 +1369,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-btn-sm{height:40px;padding:0 12px;border-radius:9px;font-size:12.5px}
   .dshssh-iconbtn{width:40px;height:40px}
   .dshssh-mobilehostsbtn{display:inline-flex}
-  .dshssh-totpbar{margin:6px 12px 0;padding:6px 8px;flex-wrap:wrap;overflow-x:visible}
-  .dshssh-totpitem{flex:none;height:44px}
-  .dshssh-totpcopy{height:40px;min-width:36px;padding:0 10px;font-size:12.5px}
+  .dshssh-totpbar{margin:6px 12px 0;padding:6px 8px;flex-wrap:wrap;max-height:32vh;max-height:32dvh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
+  .dshssh-totpbar .dshssh-totpitem{flex:1 1 100%;max-width:100%;height:44px}
+  .dshssh-totplabel{flex:1 1 auto;max-width:none}
+  .dshssh-totpcopy{height:40px;min-width:40px;padding:0 10px;font-size:12.5px}
   .dshssh-totpremove{width:40px;height:40px}
   .dshssh-warnings{margin:6px 12px 0;padding:8px 10px}
   .dshssh-workspace{flex-direction:column}
@@ -1384,6 +1406,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-footer{padding:6px 12px}
   .dshssh-action-error{margin:0 12px 8px}
   .dshssh-action-error-close{width:40px;height:40px}
+  .dshssh-chart-col{min-width:30px}
+  .dshssh-actionbtn{height:40px;padding:0 10px}
+  .dshssh-chip{height:40px}
+  .dshssh-tab-hosts{height:40px}
+  .dshssh-termhost .xterm-helper-textarea{font-size:16px!important}
   .dshssh-detail-grid{grid-template-columns:minmax(96px,130px) minmax(0,1fr)}
   .dshssh-stats-actions{width:100%}
   .dshssh-stats-actions .dshssh-segmented{width:100%}
@@ -1395,6 +1422,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-root button,.dshssh-root select{touch-action:manipulation}
 }
 @container (max-width:600px){
+  .dshssh-hostmore,.dshssh-tab-more,.dshssh-termmore,.dshssh-drawerclose{display:inline-flex}
   .dshssh-stats-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dshssh-header{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"heading fullscreen" "actions actions";align-items:center;gap:6px;padding:8px 12px}
   .dshssh-heading{grid-area:heading;width:100%}
@@ -1415,21 +1443,25 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-recwhen,.dshssh-rechost,.dshssh-recmeta,.dshssh-recfile{grid-column:1}
   .dshssh-rechost,.dshssh-recfile{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
   .dshssh-recfile{overflow:visible}
+  .dshssh-pre{white-space:pre;overflow-wrap:normal}
 }
 @media (max-width:900px){
-  .dshssh-modalbackdrop{padding:16px}
-  .dshssh-modal{max-height:calc(100dvh - 32px)}
+  .dshssh-modalbackdrop{padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
+  .dshssh-modal{max-height:calc(100vh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+  .dshssh-menuitem{height:40px}
 }
 @media (max-width:600px){
   .dshssh-modalbackdrop{align-items:flex-end;padding:0}
-  .dshssh-modal{width:100%;max-width:none;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px);border-radius:16px 16px 0 0;border-left:0;border-right:0;border-bottom:0}
-  .dshssh-modal-head{padding:14px 16px 0}
-  .dshssh-modal-body{padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+  .dshssh-modal{width:100%;max-width:none;max-height:calc(100vh - env(safe-area-inset-top,0px) - 12px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px);border-radius:16px 16px 0 0;border-left:0;border-right:0;border-bottom:0}
+  .dshssh-modal-head{padding:14px calc(16px + env(safe-area-inset-right,0px)) 0 calc(16px + env(safe-area-inset-left,0px))}
+  .dshssh-modal-body{padding:14px calc(16px + env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
   .dshssh-modal .dshssh-iconbtn{width:40px;height:40px}
   .dshssh-modal .dshssh-btn{height:40px;padding:0 14px;font-size:13px}
   .dshssh-modal .dshssh-btn-sm{height:40px;padding:0 12px;border-radius:9px;font-size:12.5px}
   .dshssh-modal .dshssh-input{height:40px}
   .dshssh-modal .dshssh-input,.dshssh-modal .dshssh-textarea{font-size:16px}
+  .dshssh-menu{left:calc(8px + env(safe-area-inset-left,0px))!important;right:calc(8px + env(safe-area-inset-right,0px))!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;width:auto;min-width:0;max-width:none;max-height:calc(100vh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:14px}
+  .dshssh-menuitem{height:44px;padding:0 12px;font-size:14px}
 }
 @media (prefers-reduced-motion: reduce){
   .dshssh-spinner,.dshssh-spin{animation:none}
@@ -2067,33 +2099,43 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         : existingConnection
           ? connectionStateText(t, existingConnection.state)
           : null
-      return h('button', {
-        type: 'button',
-        className: 'dshssh-hostlistitem',
-        'aria-current': active ? 'page' : undefined,
-        'data-active': active,
-        'data-connecting': connecting || undefined,
-        id: `dshssh-row-${encodeURIComponent(host.key)}`,
-        onClick: () => onSelect(host),
-        onContextMenu: (event) => onMenu(event, host),
-      },
-      h('span', {
-        className: 'dshssh-hostlistdot',
-        'data-state': connecting ? 'connecting' : existingConnection?.state ?? 'idle',
-        'aria-hidden': 'true',
-      }),
-      h('span', { className: 'dshssh-hostlistmain' },
-        h('span', { className: 'dshssh-hostlistalias' }, host.alias),
-        h('span', { className: 'dshssh-hostlistendpoint dshssh-mono' },
-          `${host.user ? `${host.user}@` : ''}${host.hostname}${host.port && host.port !== 22 ? `:${host.port}` : ''}`),
-        (statusText || connectionCount > 0 || host.proxyJump) && h('span', { className: 'dshssh-hostlistmeta' },
-          host.proxyJump && h('span', { className: 'dshssh-pill' }, t('badge.jump', { jump: host.proxyJump })),
-          statusText && h('span', {
-            className: 'dshssh-pill',
-            'data-state': connecting ? 'connecting' : existingConnection?.state,
-          }, statusText),
-          connectionCount > 0 && h('span', { className: 'dshssh-hostlistcount' },
-            t('footer.connections', { count: connectionCount })))))
+      const menuLabel = t('host.menu.label')
+      return h('div', { className: 'dshssh-hostlistrow' },
+        h('button', {
+          type: 'button',
+          className: 'dshssh-hostlistitem',
+          'aria-current': active ? 'page' : undefined,
+          'data-active': active,
+          'data-connecting': connecting || undefined,
+          id: `dshssh-row-${encodeURIComponent(host.key)}`,
+          onClick: () => onSelect(host),
+          onContextMenu: (event) => onMenu(event, host),
+        },
+        h('span', {
+          className: 'dshssh-hostlistdot',
+          'data-state': connecting ? 'connecting' : existingConnection?.state ?? 'idle',
+          'aria-hidden': 'true',
+        }),
+        h('span', { className: 'dshssh-hostlistmain' },
+          h('span', { className: 'dshssh-hostlistalias' }, host.alias),
+          h('span', { className: 'dshssh-hostlistendpoint dshssh-mono' },
+            `${host.user ? `${host.user}@` : ''}${host.hostname}${host.port && host.port !== 22 ? `:${host.port}` : ''}`),
+          (statusText || connectionCount > 0 || host.proxyJump) && h('span', { className: 'dshssh-hostlistmeta' },
+            host.proxyJump && h('span', { className: 'dshssh-pill' }, t('badge.jump', { jump: host.proxyJump })),
+            statusText && h('span', {
+              className: 'dshssh-pill',
+              'data-state': connecting ? 'connecting' : existingConnection?.state,
+            }, statusText),
+            connectionCount > 0 && h('span', { className: 'dshssh-hostlistcount' },
+              t('footer.connections', { count: connectionCount }))))),
+        h('button', {
+          type: 'button',
+          className: 'dshssh-hostmore',
+          title: menuLabel,
+          'aria-label': menuLabel,
+          'aria-haspopup': 'menu',
+          onClick: (event) => { event.stopPropagation(); onMenu(event, host) },
+        }, h(IconMore, { size: 16 })))
     }
 
     /* ---------- main panel ---------- */
@@ -2720,10 +2762,28 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           setError(t('terminal.pasteUnavailable'))
         }
       }
+      const openTerminalMenuAt = (event) => {
+        event.preventDefault()
+        const target = event.currentTarget
+        const rect = target && typeof target.getBoundingClientRect === 'function'
+          ? target.getBoundingClientRect()
+          : { left: 8, bottom: 8 }
+        const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1280
+        const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800
+        setContextMenu({
+          x: Math.max(8, Math.min(rect.left, viewportWidth - 208)),
+          y: Math.max(8, Math.min(rect.bottom + 4, viewportHeight - 180)),
+        })
+      }
       const terminalMenuNode = contextMenu && h(React.Fragment, null,
         h('div', {
           className: 'dshssh-menubackdrop',
           onMouseDown: (event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            setContextMenu(null)
+          },
+          onClick: (event) => {
             event.preventDefault()
             event.stopPropagation()
             setContextMenu(null)
@@ -2792,7 +2852,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
               title: t('connection.closeCurrent'), 'aria-label': t('connection.closeCurrent'),
               onClick: () => onClose(connection),
-            }, t('action.close')))),
+            }, t('action.close')),
+            h('button', {
+              type: 'button', className: 'dshssh-termmore',
+              title: t('terminal.menu'), 'aria-label': t('terminal.menu'),
+              'aria-haspopup': 'menu',
+              onClick: openTerminalMenuAt,
+            }, h(IconMore, { size: 15 })))),
         error && h('div', { className: 'dshssh-error', role: 'alert' }, error),
         truncated && h('div', { className: 'dshssh-termhint' }, t('connection.outputTruncated')),
         pasteHint && h('div', { className: 'dshssh-termhint', role: 'status' }, t('connection.pasteHint')),
@@ -3237,6 +3303,31 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           }
         }
       }, [immersive])
+
+      useEffect(() => {
+        const element = rootRef.current
+        if (!element) return undefined
+        let lastAutoClose
+        const syncDrawer = () => {
+          const width = element.clientWidth
+          const narrow = width <= 900
+          const phone = width <= 600
+          const touch = typeof window !== 'undefined'
+            && typeof window.matchMedia === 'function'
+            && window.matchMedia('(pointer: coarse)').matches
+          const autoClose = phone || (narrow && touch)
+          if (autoClose && lastAutoClose !== true) setHostListOpen(false)
+          lastAutoClose = autoClose
+        }
+        syncDrawer()
+        if (typeof ResizeObserver === 'function') {
+          const observer = new ResizeObserver(syncDrawer)
+          observer.observe(element)
+          return () => observer.disconnect()
+        }
+        window.addEventListener('resize', syncDrawer)
+        return () => window.removeEventListener('resize', syncDrawer)
+      }, [])
 
       useEffect(() => {
         void source.load(false)
@@ -4035,15 +4126,24 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         setAskError(null)
         void ensureAskSession(hostKey, true).catch(() => {})
       }
+      const menuPoint = (event) => {
+        const target = event?.currentTarget
+        if (event?.type === 'click' && target && typeof target.getBoundingClientRect === 'function') {
+          const rect = target.getBoundingClientRect()
+          return { x: rect.left, y: rect.bottom + 4 }
+        }
+        return { x: Number(event?.clientX) || 8, y: Number(event?.clientY) || 8 }
+      }
       const openConnectionMenu = (event, connection) => {
         event.preventDefault()
         setHostMenu(null)
         const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1280
         const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800
+        const point = menuPoint(event)
         setConnectionMenu({
           connectionId: connection.id,
-          x: Math.max(8, Math.min(event.clientX, viewportWidth - 208)),
-          y: Math.max(8, Math.min(event.clientY, viewportHeight - 280)),
+          x: Math.max(8, Math.min(point.x, viewportWidth - 208)),
+          y: Math.max(8, Math.min(point.y, viewportHeight - 280)),
         })
       }
       const openHostMenu = (event, host) => {
@@ -4051,10 +4151,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         setConnectionMenu(null)
         const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1280
         const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800
+        const point = menuPoint(event)
         setHostMenu({
           hostKey: host.key,
-          x: Math.max(8, Math.min(event.clientX, viewportWidth - 208)),
-          y: Math.max(8, Math.min(event.clientY, viewportHeight - 236)),
+          x: Math.max(8, Math.min(point.x, viewportWidth - 208)),
+          y: Math.max(8, Math.min(point.y, viewportHeight - 236)),
         })
       }
       const connectionTabs = hostConnections.map((connection) => {
@@ -4118,9 +4219,17 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           if (selectedHost) void connectHost(selectedHost, { forceNew: true })
         },
       }, h(IconPlus, { size: 14 }))
+      const tabMenuConnection = selectedConnection || askTargetConnection || hostConnections[0]
+      const tabMenu = tabMenuConnection && h('button', {
+        type: 'button', className: 'dshssh-tab-more',
+        title: t('connection.menu.label'),
+        'aria-label': t('connection.menu.label'),
+        'aria-haspopup': 'menu',
+        onClick: (event) => openConnectionMenu(event, tabMenuConnection),
+      }, h(IconMore, { size: 15 }))
       const tabs = selectedHost && h('div', {
         className: 'dshssh-tabs', role: 'group', 'aria-label': t('tab.label'),
-      }, askTab, connectionTabs, addTab)
+      }, askTab, connectionTabs, addTab, tabMenu)
 
       const askBody = askSessionId
         ? h(EmbeddedAskSession, {
@@ -4260,6 +4369,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             title: t('stats.title'), 'aria-label': t('stats.title'),
             onClick: () => {
               setConnectionMenu(null)
+              setHostListOpen(false)
               if (statsOpen) setStatsOpen(false)
               else {
                 setStatsOpen(true)
@@ -4297,7 +4407,12 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             type: 'button', className: 'dshssh-searchclear',
             'aria-label': t('search.clear'), title: t('search.clear'),
             onClick: () => setQuery(''),
-          }, h(IconClose, { size: 13 }))))
+          }, h(IconClose, { size: 13 }))),
+        h('button', {
+          type: 'button', className: 'dshssh-drawerclose',
+          title: t('action.close'), 'aria-label': t('action.close'),
+          onClick: () => setHostListOpen(false),
+        }, h(IconClose, { size: 16 })))
 
       let content
       if (loading && data.hosts.length === 0) {
@@ -4409,6 +4524,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
                 event.stopPropagation()
                 closeMenu()
               },
+              onClick: (event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                closeMenu()
+              },
               onContextMenu: (event) => {
                 event.preventDefault()
                 event.stopPropagation()
@@ -4474,6 +4594,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             h('div', {
               className: 'dshssh-menubackdrop',
               onMouseDown: (event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                closeMenu()
+              },
+              onClick: (event) => {
                 event.preventDefault()
                 event.stopPropagation()
                 closeMenu()
