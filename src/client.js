@@ -25,6 +25,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'panel.backToList': '返回列表',
       'panel.fullscreen': '全屏',
       'panel.exitFullscreen': '退出全屏',
+      'panel.exitFullscreenShort': '退出全屏',
       'panel.selectHost': '从左侧选择一台主机',
       'panel.loading': '正在读取 SSH 配置…',
       'panel.loadError': '读取失败：{message}',
@@ -35,8 +36,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'search.placeholder': '搜索别名、主机、用户、标签或备注…',
       'search.label': '搜索主机',
       'search.clear': '清除搜索',
+      'search.clearShort': '清除搜索',
       'action.refresh': '刷新',
       'action.add': '添加主机',
+      'action.addShort': '添加主机',
       'action.close': '关闭',
       'action.cancel': '取消',
       'action.save': '保存',
@@ -69,11 +72,16 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'stats.title': 'SSH 统计',
       'stats.subtitle': '录制目录：{dir}',
       'stats.refresh': '刷新统计',
+      'stats.refreshShort': '刷新统计',
       'stats.period.label': '统计周期',
       'stats.period.today': '今天',
       'stats.period.week': '本周',
       'stats.period.month': '本月',
       'stats.period.all': '全部',
+      'stats.period.todayShort': '今天',
+      'stats.period.weekShort': '本周',
+      'stats.period.monthShort': '本月',
+      'stats.period.allShort': '全部',
       'stats.loading': '正在统计…',
       'stats.loadError': '统计失败：{message}',
       'stats.hosts': '主机',
@@ -90,6 +98,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'stats.trend.empty': '这个周期还没有录制数据',
       'stats.chart.sessions': '会话',
       'stats.chart.inputLines': '输入行',
+      'stats.chart.inputLinesShort': '输入行',
       'stats.chart.metric': '统计指标',
       'stats.chart.label': '按{unit}统计的操作趋势',
       'stats.chart.unit.hour': '小时',
@@ -116,6 +125,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'host.testing': '测试中…',
       'host.details': '详情',
       'host.list': '主机列表',
+      'host.listShort': '主机列表',
       'host.menu.label': '主机操作',
       'host.hideDetails': '收起',
       'host.lastConnected': '最近连接 {time}',
@@ -174,7 +184,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'adhoc.invalidUser': '用户不能包含空格或控制字符',
       'adhoc.invalidPort': '端口必须是 1–65535 的整数',
       'adhoc.save': '仅保存',
+      'adhoc.saveShort': '仅保存',
       'adhoc.saveConnect': '保存并连接',
+      'adhoc.saveConnectShort': '连接',
       'copy.title': '复制主机',
       'copy.hint': '将复制源主机的 Host 配置项（包括 ProxyJump、IdentityFile 等），并以新的 Host 配置块写入本机 SSH 配置：{configFile}。可以在保存前修改名称和连接参数。',
       'edit.title': '编辑主机',
@@ -233,6 +245,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'connection.menu.closeRight': '关闭右侧全部',
       'connection.menu.closeOthers': '关闭其他连接',
       'connection.menu.closeAll': '关闭全部连接',
+      'connection.menu.closeShort': '关闭',
+      'connection.menu.closeLeftShort': '左侧',
+      'connection.menu.closeRightShort': '右侧',
+      'connection.menu.closeOthersShort': '其他',
+      'connection.menu.closeAllShort': '全部',
       'connection.closeManyTitle': '关闭多个连接',
       'connection.closeManyConfirm': '关闭 {count} 个 SSH 连接？',
       'error.hostExists': '主机别名已存在，请换一个别名。',
@@ -256,27 +273,34 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'terminal.label': 'SSH 终端 {alias}',
       'terminal.menu': '终端操作',
       'terminal.copySelection': '复制选中内容',
+      'terminal.copySelectionShort': '复制',
       'terminal.paste': '粘贴',
       'ask.menu': '洞察',
       'ask.title': '主机洞察',
       'ask.loading': '正在打开洞察会话…',
       'ask.newSession': '新建会话',
+      'ask.newSessionShort': '新建会话',
       'ask.unavailable': '当前无法内嵌 DSH 洞察会话',
       'ask.failed': '打开洞察会话失败：{message}',
       'ask.quoteLabel': 'SSH 终端',
       'ask.quoteNoOutput': '当前终端没有可引用的输出',
       'ask.openInDsh': '在 DSH 中打开',
+      'ask.openInDshShort': '打开',
       'ask.hostTab': '主机标签',
       'ask.hostTabSelect': '选择要操作的主机标签',
       'ask.hostTabPlaceholder': '选择主机标签…',
+      'ask.hostTabPlaceholderShort': '选择',
       'ask.noOpenConnection': '没有打开的连接',
+      'ask.noOpenConnectionShort': '无连接',
       'terminal.fullscreen': '全屏',
       'terminal.exitFullscreen': '退出全屏',
+      'terminal.exitFullscreenShort': '退出全屏',
       'terminal.fullscreenUnavailable': '当前环境不支持全屏。',
       'terminal.pasteUnavailable': '无法读取剪贴板，请使用 Ctrl+V 粘贴。',
       'host.openTab': '打开标签',
       'host.open': '打开',
       'host.closeConnection': '关闭连接',
+      'host.closeConnectionShort': '关闭连接',
       'action.confirm': '确认',
     }
 
@@ -286,6 +310,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'panel.backToList': 'Back to list',
       'panel.fullscreen': 'Fullscreen',
       'panel.exitFullscreen': 'Exit fullscreen',
+      'panel.exitFullscreenShort': 'Exit',
       'panel.selectHost': 'Select a host from the list',
       'panel.loading': 'Reading the SSH configuration…',
       'panel.loadError': 'Could not read the configuration: {message}',
@@ -296,8 +321,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'search.placeholder': 'Search alias, host, user, tag or note…',
       'search.label': 'Search hosts',
       'search.clear': 'Clear search',
+      'search.clearShort': 'Clear',
       'action.refresh': 'Refresh',
       'action.add': 'Add host',
+      'action.addShort': 'Add',
       'action.close': 'Close',
       'action.cancel': 'Cancel',
       'action.save': 'Save',
@@ -330,11 +357,16 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'stats.title': 'SSH statistics',
       'stats.subtitle': 'Recordings: {dir}',
       'stats.refresh': 'Refresh stats',
+      'stats.refreshShort': 'Refresh',
       'stats.period.label': 'Period',
       'stats.period.today': 'Today',
       'stats.period.week': 'This week',
       'stats.period.month': 'This month',
       'stats.period.all': 'All',
+      'stats.period.todayShort': 'Today',
+      'stats.period.weekShort': 'Week',
+      'stats.period.monthShort': 'Month',
+      'stats.period.allShort': 'All',
       'stats.loading': 'Loading statistics…',
       'stats.loadError': 'Could not load statistics: {message}',
       'stats.hosts': 'Hosts',
@@ -351,6 +383,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'stats.trend.empty': 'No recorded data for this period',
       'stats.chart.sessions': 'Sessions',
       'stats.chart.inputLines': 'Input lines',
+      'stats.chart.inputLinesShort': 'Lines',
       'stats.chart.metric': 'Chart metric',
       'stats.chart.label': 'Activity trend by {unit}',
       'stats.chart.unit.hour': 'hour',
@@ -377,6 +410,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'host.testing': 'Testing…',
       'host.details': 'Details',
       'host.list': 'Host list',
+      'host.listShort': 'Hosts',
       'host.menu.label': 'Host actions',
       'host.hideDetails': 'Hide',
       'host.lastConnected': 'Last connected {time}',
@@ -435,7 +469,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'adhoc.invalidUser': 'User must not contain whitespace or control characters',
       'adhoc.invalidPort': 'Port must be an integer between 1 and 65535',
       'adhoc.save': 'Save only',
+      'adhoc.saveShort': 'Save',
       'adhoc.saveConnect': 'Save and connect',
+      'adhoc.saveConnectShort': 'Connect',
       'copy.title': 'Duplicate host',
       'copy.hint': 'Copies the source Host directives (including ProxyJump, IdentityFile, and so on) into a new Host block in the local SSH config: {configFile}. Edit the name and connection settings before saving.',
       'edit.title': 'Edit host',
@@ -481,7 +517,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'tab.connection': 'SSH {alias}',
       'connection.running': 'Running',
       'connection.exited': 'Disconnected',
-      'connection.failed': 'Connection failed',
+      'connection.failed': 'Failed',
       'connection.closed': 'Closed',
       'connection.close': 'Close connection',
       'connection.closeCurrent': 'Close current connection',
@@ -494,6 +530,11 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'connection.menu.closeRight': 'Close all to the right',
       'connection.menu.closeOthers': 'Close other connections',
       'connection.menu.closeAll': 'Close all connections',
+      'connection.menu.closeShort': 'Close',
+      'connection.menu.closeLeftShort': 'Left',
+      'connection.menu.closeRightShort': 'Right',
+      'connection.menu.closeOthersShort': 'Others',
+      'connection.menu.closeAllShort': 'All',
       'connection.closeManyTitle': 'Close multiple connections',
       'connection.closeManyConfirm': 'Close {count} SSH connections?',
       'error.hostExists': 'Host alias already exists; choose another alias.',
@@ -517,27 +558,34 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'terminal.label': 'SSH terminal {alias}',
       'terminal.menu': 'Terminal actions',
       'terminal.copySelection': 'Copy selection',
+      'terminal.copySelectionShort': 'Copy',
       'terminal.paste': 'Paste',
       'ask.menu': 'Insights',
       'ask.title': 'Insights',
       'ask.loading': 'Opening Insights session…',
       'ask.newSession': 'New session',
+      'ask.newSessionShort': 'New',
       'ask.unavailable': 'Embedded DSH Insights conversation is unavailable',
       'ask.failed': 'Could not open Insights session: {message}',
       'ask.quoteLabel': 'SSH terminal',
       'ask.quoteNoOutput': 'No terminal output to quote yet',
       'ask.openInDsh': 'Open in DSH',
+      'ask.openInDshShort': 'Open',
       'ask.hostTab': 'Host tab',
       'ask.hostTabSelect': 'Choose the host tab to operate on',
       'ask.hostTabPlaceholder': 'Choose a host tab…',
+      'ask.hostTabPlaceholderShort': 'Select',
       'ask.noOpenConnection': 'No open connection',
+      'ask.noOpenConnectionShort': 'None',
       'terminal.fullscreen': 'Fullscreen',
       'terminal.exitFullscreen': 'Exit fullscreen',
+      'terminal.exitFullscreenShort': 'Exit',
       'terminal.fullscreenUnavailable': 'Fullscreen is not available in this environment.',
       'terminal.pasteUnavailable': 'Cannot read the clipboard; use Ctrl+V to paste.',
       'host.openTab': 'Open tab',
       'host.open': 'Open',
       'host.closeConnection': 'Close connection',
+      'host.closeConnectionShort': 'Close',
       'action.confirm': 'Confirm',
     }
 
@@ -1654,14 +1702,17 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       h('div', { className: 'dshssh-modal-head' },
         h('h2', { className: 'dshssh-modal-title' }, title),
         dismissible && h('button', {
-          type: 'button', className: 'dshssh-iconbtn', onClick: onClose, 'aria-label': closeLabel ?? title,
+          type: 'button', className: 'dshssh-iconbtn', onClick: onClose,
+          'aria-label': closeLabel ?? title, title: closeLabel ?? title,
         }, h(IconClose, { size: 16 }))),
       h('div', { className: 'dshssh-modal-body' }, children)))
     }
 
     /* ---------- dialogs ---------- */
 
-    function ConfirmDialog({ title, message, confirmLabel, tone = 'default', t, onClose, onConfirm }) {
+    function ConfirmDialog({ title, message, confirmLabel, confirmTitle, tone = 'default', t, onClose, onConfirm }) {
+      const confirmText = confirmLabel ?? t('action.confirm')
+      const confirmHint = confirmTitle ?? confirmText
       return h(Modal, { title, closeLabel: t('action.close'), onClose },
         h('div', { className: 'dshssh-form' },
           h('div', { className: 'dshssh-confirm-message' }, message),
@@ -1670,8 +1721,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             h('button', {
               type: 'button',
               className: `dshssh-btn ${tone === 'danger' ? 'dshssh-btn-danger' : 'dshssh-btn-primary'}`,
+              title: confirmHint,
+              'aria-label': confirmHint,
               onClick: onConfirm,
-            }, confirmLabel ?? t('action.confirm')))))
+            }, confirmText))))
     }
 
     function TotpDialog({ t, onClose, onSave }) {
@@ -1778,7 +1831,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         : mode === 'edit'
           ? t('edit.hint', { configFile: configFile || '~/.ssh/config' })
           : t('adhoc.hint', { configFile: configFile || '~/.ssh/config' })
-      const saveLabel = mode === 'add' ? t('adhoc.save') : t('action.save')
+      const saveOnlyLabel = mode === 'add' ? t('adhoc.saveShort') : t('action.save')
+      const saveOnlyTitle = mode === 'add' ? t('adhoc.save') : t('action.save')
+      const saveConnectTitle = t('adhoc.saveConnect')
       return h(Modal, { title, closeLabel: t('action.close'), onClose },
         h('form', {
           className: 'dshssh-form',
@@ -1814,11 +1869,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           h('button', { type: 'button', className: 'dshssh-btn', onClick: onClose }, t('action.cancel')),
           h('button', {
             type: 'button', className: 'dshssh-btn', disabled: busy,
+            title: saveOnlyTitle, 'aria-label': saveOnlyTitle,
             onClick: () => void submit(false),
-          }, saveLabel),
+          }, saveOnlyLabel),
           h('button', {
             type: 'submit', className: 'dshssh-btn dshssh-btn-primary', disabled: busy,
-          }, busy ? t('host.connecting') : t('adhoc.saveConnect')))))
+            title: saveConnectTitle, 'aria-label': saveConnectTitle,
+          }, busy ? t('host.connecting') : t('adhoc.saveConnectShort')))))
     }
 
     function ExecDialog({ host, t, onClose, onRun }) {
@@ -1995,8 +2052,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             h('div', { className: 'dshssh-save-row' },
               h('button', {
                 type: 'button', className: 'dshssh-btn dshssh-btn-sm', disabled: saving,
+                title: t('host.saveMeta'), 'aria-label': t('host.saveMeta'),
                 onClick: () => void save(),
-              }, saving ? h(React.Fragment, null, h(Spinner), t('action.save')) : t('host.saveMeta')),
+              }, saving ? h(React.Fragment, null, h(Spinner), t('action.save')) : t('action.save')),
               saved && h('span', { className: 'dshssh-saved', role: 'status' }, t('host.saved'))))))
     }
 
@@ -2689,16 +2747,19 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         h('button', {
           type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
           autoFocus: true,
+          title: t('ask.title'), 'aria-label': t('ask.title'),
           onClick: () => { setContextMenu(null); askRef.current?.() },
         }, t('ask.menu')),
         h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
         h('button', {
           type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
           disabled: !hasSelection,
+          title: t('terminal.copySelection'), 'aria-label': t('terminal.copySelection'),
           onClick: copyMenuSelection,
-        }, t('terminal.copySelection')),
+        }, t('terminal.copySelectionShort')),
         h('button', {
           type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+          title: t('terminal.paste'), 'aria-label': t('terminal.paste'),
           onClick: () => { void pasteMenuClipboard() },
         }, t('terminal.paste'))))
 
@@ -2718,16 +2779,20 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           h('div', { className: 'dshssh-termactions' },
             canReconnect && h('button', {
               type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-primary',
+              title: t('connection.reconnect'), 'aria-label': t('connection.reconnect'),
               onClick: () => onReconnect(connection),
             }, t('connection.reconnect')),
             h('button', {
               type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
+              title: fullscreen ? t('terminal.exitFullscreen') : t('terminal.fullscreen'),
+              'aria-label': fullscreen ? t('terminal.exitFullscreen') : t('terminal.fullscreen'),
               onClick: () => void toggleFullscreen(),
-            }, fullscreen ? t('terminal.exitFullscreen') : t('terminal.fullscreen')),
+            }, fullscreen ? t('terminal.exitFullscreenShort') : t('terminal.fullscreen')),
             h('button', {
               type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
+              title: t('connection.closeCurrent'), 'aria-label': t('connection.closeCurrent'),
               onClick: () => onClose(connection),
-            }, t('connection.closeCurrent')))),
+            }, t('action.close')))),
         error && h('div', { className: 'dshssh-error', role: 'alert' }, error),
         truncated && h('div', { className: 'dshssh-termhint' }, t('connection.outputTruncated')),
         pasteHint && h('div', { className: 'dshssh-termhint', role: 'status' }, t('connection.pasteHint')),
@@ -2781,13 +2846,18 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           h('h3', { className: 'dshssh-statspanel-title' },
             h(IconChart, { size: 16 }), t('stats.trend.title', { period: periodLabel })),
           h('div', { className: 'dshssh-segmented', role: 'group', 'aria-label': t('stats.chart.metric') },
-            ['sessions', 'inputLines'].map((metric) => h('button', {
-              key: metric, type: 'button', className: 'dshssh-segbtn',
-              'data-active': chartMetric === metric,
-              'aria-pressed': chartMetric === metric,
-              onClick: () => setChartMetric(metric),
-            }, metric === 'sessions' ? h(IconHistory, { size: 15 }) : h(IconTerminal, { size: 15 }),
-            metric === 'sessions' ? t('stats.chart.sessions') : t('stats.chart.inputLines'))))),
+            ['sessions', 'inputLines'].map((metric) => {
+              const fullLabel = metric === 'sessions' ? t('stats.chart.sessions') : t('stats.chart.inputLines')
+              const shortLabel = metric === 'sessions' ? fullLabel : t('stats.chart.inputLinesShort')
+              return h('button', {
+                key: metric, type: 'button', className: 'dshssh-segbtn',
+                'data-active': chartMetric === metric,
+                'aria-pressed': chartMetric === metric,
+                title: fullLabel,
+                'aria-label': fullLabel,
+                onClick: () => setChartMetric(metric),
+              }, metric === 'sessions' ? h(IconHistory, { size: 15 }) : h(IconTerminal, { size: 15 }), shortLabel)
+            }))),
         buckets.length === 0
           ? h('div', { className: 'dshssh-hint' }, t('stats.trend.empty'))
           : h('div', {
@@ -2864,17 +2934,22 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
                 const PeriodIcon = item === 'today' ? IconToday
                   : item === 'week' ? IconWeek
                     : item === 'month' ? IconMonth : IconAll
+                const fullLabel = t(`stats.period.${item}`)
                 return h('button', {
                   key: item, type: 'button', className: 'dshssh-segbtn',
                   'data-active': period === item,
                   'aria-pressed': period === item,
+                  title: fullLabel,
+                  'aria-label': fullLabel,
                   onClick: () => onPeriodChange(item),
-                }, h(PeriodIcon, { size: 15 }), t(`stats.period.${item}`))
+                }, h(PeriodIcon, { size: 15 }), t(`stats.period.${item}Short`))
               })),
             h('button', {
               type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
+              title: t('stats.refresh'),
+              'aria-label': t('stats.refresh'),
               onClick: onRefresh, disabled: loading,
-            }, h(IconRefresh, { size: 16, spinning: loading }), t('stats.refresh')),
+            }, h(IconRefresh, { size: 16, spinning: loading }), t('stats.refreshShort')),
             h('button', {
               type: 'button', className: 'dshssh-btn dshssh-btn-primary',
               onClick: () => void onSummary(period), disabled: summaryBusy,
@@ -3616,7 +3691,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           const confirmed = await askConfirm({
             title: t('connection.close'),
             message: t('connection.closeConfirm', { alias: connection.alias }),
-            confirmLabel: t('connection.close'),
+            confirmLabel: t('action.close'),
+            confirmTitle: t('connection.close'),
             tone: 'danger',
           })
           if (!confirmed) return
@@ -3839,7 +3915,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           const confirmed = await askConfirm({
             title: t('host.closeAllTitle'),
             message: t('host.closeAllConfirm', { alias: host.alias, count: targets.length }),
-            confirmLabel: t('connection.closeAll'),
+            confirmLabel: t('action.close'),
+            confirmTitle: t('connection.closeAll'),
             tone: 'danger',
           })
           if (!confirmed) return
@@ -3864,7 +3941,8 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           const confirmed = await askConfirm({
             title: t('connection.closeManyTitle'),
             message: t('connection.closeManyConfirm', { count: targets.length }),
-            confirmLabel: t('connection.closeAll'),
+            confirmLabel: t('action.close'),
+            confirmTitle: t('connection.closeAll'),
             tone: 'danger',
           })
           if (!confirmed) return
@@ -4083,11 +4161,12 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               className: 'dshssh-askselect',
               value: askTargetConnection?.id || '',
               disabled: askConnectionChoices.length === 0,
-              'aria-label': t('ask.hostTabSelect'),
+              title: askConnectionChoices.length === 0 ? t('ask.noOpenConnection') : t('ask.hostTabSelect'),
+              'aria-label': askConnectionChoices.length === 0 ? t('ask.noOpenConnection') : t('ask.hostTabSelect'),
               onChange: (event) => selectAskConnection(event.target.value),
             },
             !askTargetConnection && h('option', { value: '' },
-              t(askConnectionChoices.length === 0 ? 'ask.noOpenConnection' : 'ask.hostTabPlaceholder')),
+              askConnectionChoices.length === 0 ? t('ask.noOpenConnectionShort') : t('ask.hostTabPlaceholderShort')),
             askConnectionChoices.map((choice) => h('option', {
               key: choice.id,
               value: choice.id,
@@ -4098,11 +4177,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             title: t('ask.newSession'),
             'aria-label': t('ask.newSession'),
             onClick: () => startNewAskSession(selectedHost.key),
-          }, t('ask.newSession')),
+          }, t('ask.newSessionShort')),
           askSessionId && h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
+            title: t('ask.openInDsh'),
+            'aria-label': t('ask.openInDsh'),
             onClick: () => source.openSession(askSessionId),
-          }, t('ask.openInDsh'))),
+          }, t('ask.openInDshShort'))),
         askError && askSessionId && h('div', { className: 'dshssh-error', role: 'alert' }, askError),
         h('div', { className: 'dshssh-asksession' }, askBody)
       )
@@ -4150,7 +4231,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         'aria-label': immersive ? t('panel.exitFullscreen') : t('panel.fullscreen'),
         'data-active': immersive,
         onClick: () => void toggleImmersive(),
-      }, immersive ? t('panel.exitFullscreen') : t('panel.fullscreen'))
+      }, immersive ? t('panel.exitFullscreenShort') : t('panel.fullscreen'))
       const header = h('div', { className: 'dshssh-header' },
         h('div', { className: 'dshssh-heading' },
           h('div', { className: 'dshssh-logo' }, h(IconTerminal, { size: 22 })),
@@ -4166,15 +4247,17 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             title: t('host.list'), 'aria-label': t('host.list'),
             'data-active': hostListOpen,
             onClick: () => setHostListOpen((value) => !value),
-          }, t('host.list')),
+          }, t('host.listShort')),
           h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
             'aria-busy': refreshing,
+            title: t('action.refresh'), 'aria-label': t('action.refresh'),
             onClick: () => void refresh(), disabled: refreshing,
           }, t('action.refresh')),
           h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
             'data-active': statsOpen,
+            title: t('stats.title'), 'aria-label': t('stats.title'),
             onClick: () => {
               setConnectionMenu(null)
               if (statsOpen) setStatsOpen(false)
@@ -4185,11 +4268,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             },
           }, t('stats.open')),
           h('button', {
-            type: 'button', className: 'dshssh-btn', onClick: openTotp, title: t('totp.addTitle'),
+            type: 'button', className: 'dshssh-btn', onClick: openTotp,
+            title: t('totp.addTitle'), 'aria-label': t('totp.addTitle'),
           }, t('totp.add')),
           h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-primary', onClick: openAdhoc,
-          }, t('action.add'))),
+            title: t('action.add'), 'aria-label': t('action.add'),
+          }, t('action.addShort'))),
         fullscreenButton)
 
       const warnings = data.warnings.length > 0 && h('div', { className: 'dshssh-warnings', role: 'status' },
@@ -4230,13 +4315,19 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           h('div', { className: 'dshssh-empty-title' }, t('panel.emptyTitle')),
           h('div', { className: 'dshssh-empty-body' }, t('panel.emptyBody')),
           h('div', { className: 'dshssh-empty-actions' },
-            h('button', { type: 'button', className: 'dshssh-btn dshssh-btn-primary', onClick: openAdhoc },
-              h(IconPlus, { size: 15 }), t('action.add'))))
+            h('button', {
+              type: 'button', className: 'dshssh-btn dshssh-btn-primary', onClick: openAdhoc,
+              title: t('action.add'), 'aria-label': t('action.add'),
+            },
+              h(IconPlus, { size: 15 }), t('action.addShort'))))
       } else if (filtered.length === 0) {
         content = h('div', { className: 'dshssh-empty' },
           h('div', { className: 'dshssh-empty-title' }, t('panel.noMatch')),
           h('div', { className: 'dshssh-empty-actions' },
-            h('button', { type: 'button', className: 'dshssh-btn', onClick: clearSearch }, t('search.clear'))))
+            h('button', {
+              type: 'button', className: 'dshssh-btn', onClick: clearSearch,
+              title: t('search.clear'), 'aria-label': t('search.clear'),
+            }, t('search.clearShort'))))
       } else {
         const selectHost = (host) => {
           setSelectedHostKey(host.key)
@@ -4333,34 +4424,40 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
               autoFocus: true,
+              title: t('ask.title'), 'aria-label': t('ask.title'),
               onClick: () => { closeMenu(); openAsk(menuConnection) },
             }, t('ask.menu')),
             h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+              title: t('connection.menu.close'), 'aria-label': t('connection.menu.close'),
               onClick: () => { closeMenu(); void closeConnection(menuConnection) },
-            }, t('connection.menu.close')),
+            }, t('connection.menu.closeShort')),
             h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
               disabled: left.length === 0,
+              title: t('connection.menu.closeLeft'), 'aria-label': t('connection.menu.closeLeft'),
               onClick: () => { closeMenu(); void closeManyConnections(left) },
-            }, t('connection.menu.closeLeft')),
+            }, t('connection.menu.closeLeftShort')),
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
               disabled: right.length === 0,
+              title: t('connection.menu.closeRight'), 'aria-label': t('connection.menu.closeRight'),
               onClick: () => { closeMenu(); void closeManyConnections(right) },
-            }, t('connection.menu.closeRight')),
+            }, t('connection.menu.closeRightShort')),
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
               disabled: others.length === 0,
+              title: t('connection.menu.closeOthers'), 'aria-label': t('connection.menu.closeOthers'),
               onClick: () => { closeMenu(); void closeManyConnections(others) },
-            }, t('connection.menu.closeOthers')),
+            }, t('connection.menu.closeOthersShort')),
             h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem', 'data-tone': 'danger',
+              title: t('connection.menu.closeAll'), 'aria-label': t('connection.menu.closeAll'),
               onClick: () => { closeMenu(); void closeManyConnections(hostConnections) },
-            }, t('connection.menu.closeAll'))))
+            }, t('connection.menu.closeAllShort'))))
         }
       }
 
@@ -4369,6 +4466,9 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         const menuHost = data.hosts.find((host) => host.key === hostMenu.hostKey)
         if (menuHost) {
           const menuHostConnections = data.connections.filter((connection) => connection.hostKey === menuHost.key)
+          const closeConnectionsLabel = menuHostConnections.length > 0
+            ? t('host.closeAllLabel', { alias: menuHost.alias, count: menuHostConnections.length })
+            : t('host.closeConnection')
           const closeMenu = () => setHostMenu(null)
           hostMenuNode = h(React.Fragment, null,
             h('div', {
@@ -4393,24 +4493,29 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
               autoFocus: true,
+              title: t('host.duplicateLabel', { alias: menuHost.alias }),
+              'aria-label': t('host.duplicateLabel', { alias: menuHost.alias }),
               onClick: () => { closeMenu(); openCopy(menuHost) },
             }, t('host.duplicate')),
             menuHost.source !== 'adhoc' && h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
+              title: t('host.editLabel', { alias: menuHost.alias }),
+              'aria-label': t('host.editLabel', { alias: menuHost.alias }),
               onClick: () => { closeMenu(); openEdit(menuHost) },
             }, t('host.edit')),
             h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem',
               disabled: menuHostConnections.length === 0,
-              title: menuHostConnections.length > 0
-                ? t('host.closeAllLabel', { alias: menuHost.alias, count: menuHostConnections.length })
-                : undefined,
+              title: closeConnectionsLabel,
+              'aria-label': closeConnectionsLabel,
               onClick: () => { closeMenu(); void closeAllHostConnections(menuHost) },
-            }, t('host.closeConnection')),
+            }, t('host.closeConnectionShort')),
             h('div', { className: 'dshssh-menusep', 'aria-hidden': 'true' }),
             h('button', {
               type: 'button', className: 'dshssh-menuitem', role: 'menuitem', 'data-tone': 'danger',
+              title: t('host.removeLabel', { alias: menuHost.alias }),
+              'aria-label': t('host.removeLabel', { alias: menuHost.alias }),
               onClick: () => { closeMenu(); void removeHost(menuHost) },
             }, t('host.remove'))))
         }
