@@ -992,6 +992,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 .dshssh-title{flex:none;display:flex;align-items:center;height:36px;min-height:36px;font-size:16px;font-weight:500;letter-spacing:-.01em;color:var(--dsw-alias-label-primary,#1a1a1a);line-height:24px;margin:0}
 .dshssh-sub{min-width:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#6b6b6b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dshssh-headactions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dshssh-headerfs{flex:none}
 .dshssh-header .dshssh-btn{height:32px;padding:0 12px;border-radius:8px;font-size:13px;line-height:20px}
 .dshssh-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 13px;border:1px solid var(--dsw-alias-border-l1,#e2e2e2);border-radius:10px;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-secondary,#555);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}
 .dshssh-btn:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2,#f5f5f5);color:var(--dsw-alias-label-primary,#1a1a1a);border-color:var(--dsw-alias-border-l2,#d0d0d0)}
@@ -1292,7 +1293,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
   .dshssh-header{gap:6px;padding:8px 12px}
   .dshssh-heading{flex:1;min-width:0}
   .dshssh-sub{font-size:11px}
-  .dshssh-headactions{flex:none;max-width:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;overscroll-behavior:contain}
+  .dshssh-headactions{flex:1 1 auto;min-width:0;max-width:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;overscroll-behavior:contain}
   .dshssh-headactions::-webkit-scrollbar{display:none}
   .dshssh-header .dshssh-btn{flex:none;height:40px;padding:0 12px;font-size:13px;touch-action:manipulation}
   .dshssh-btn{height:40px;padding:0 14px;font-size:13px;touch-action:manipulation}
@@ -1347,9 +1348,10 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
 }
 @container (max-width:600px){
   .dshssh-stats-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .dshssh-header{align-items:stretch;flex-direction:column;padding:8px 12px}
-  .dshssh-heading{width:100%}
-  .dshssh-headactions{width:100%;flex-wrap:wrap;overflow-x:visible;padding-bottom:0}
+  .dshssh-header{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"heading fullscreen" "actions actions";align-items:center;gap:6px;padding:8px 12px}
+  .dshssh-heading{grid-area:heading;width:100%}
+  .dshssh-headactions{grid-area:actions;width:100%;flex-wrap:wrap;overflow-x:visible;padding-bottom:0}
+  .dshssh-headerfs{grid-area:fullscreen;justify-self:end}
   .dshssh-header .dshssh-btn{height:40px;padding:0 10px;font-size:12.5px}
   .dshssh-asktargetpick{flex:1 1 100%;max-width:none}
   .dshssh-askselect{width:100%;max-width:none}
@@ -4142,6 +4144,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         summaryBusy,
         summaryMessage,
       })
+      const fullscreenButton = h('button', {
+        type: 'button', className: 'dshssh-btn dshssh-btn-ghost dshssh-headerfs',
+        title: immersive ? t('panel.exitFullscreen') : t('panel.fullscreen'),
+        'aria-label': immersive ? t('panel.exitFullscreen') : t('panel.fullscreen'),
+        'data-active': immersive,
+        onClick: () => void toggleImmersive(),
+      }, immersive ? t('panel.exitFullscreen') : t('panel.fullscreen'))
       const header = h('div', { className: 'dshssh-header' },
         h('div', { className: 'dshssh-heading' },
           h('div', { className: 'dshssh-logo' }, h(IconTerminal, { size: 22 })),
@@ -4176,18 +4185,12 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             },
           }, t('stats.open')),
           h('button', {
-            type: 'button', className: 'dshssh-btn dshssh-btn-ghost',
-            title: immersive ? t('panel.exitFullscreen') : t('panel.fullscreen'),
-            'aria-label': immersive ? t('panel.exitFullscreen') : t('panel.fullscreen'),
-            'data-active': immersive,
-            onClick: () => void toggleImmersive(),
-          }, immersive ? t('panel.exitFullscreen') : t('panel.fullscreen')),
-          h('button', {
             type: 'button', className: 'dshssh-btn', onClick: openTotp, title: t('totp.addTitle'),
           }, t('totp.add')),
           h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-primary', onClick: openAdhoc,
-          }, t('action.add'))))
+          }, t('action.add'))),
+        fullscreenButton)
 
       const warnings = data.warnings.length > 0 && h('div', { className: 'dshssh-warnings', role: 'status' },
         h('div', { className: 'dshssh-warnings-title' },
