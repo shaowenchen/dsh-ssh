@@ -91,6 +91,7 @@ async function setup(configOverride = {}, { omitConfig = false } = {}) {
   const terminals = []
   const sessionPrompts = []
   const createdSessions = []
+  const liveSessions = []
   const workspaceSessionIds = []
   const systemContexts = []
   const workspaces = [{
@@ -135,9 +136,19 @@ async function setup(configOverride = {}, { omitConfig = false } = {}) {
       async create({ cwd }) {
         const sessionId = `summary-${createdSessions.length + 1}`
         createdSessions.push({ sessionId, cwd })
+        liveSessions.push(sessionId)
         return { sessionId }
       },
-      async rename() {},
+      async list() {
+        return { items: liveSessions.map((sessionId) => ({ sessionId })) }
+      },
+      async rename({ sessionId }) {
+        if (!liveSessions.includes(sessionId)) {
+          const error = new Error('session/not-found')
+          error.code = 'session/not-found'
+          throw error
+        }
+      },
       async prompt(input) { sessionPrompts.push(input); return {} },
     },
     workspaceRegistry: {
@@ -200,6 +211,7 @@ async function setup(configOverride = {}, { omitConfig = false } = {}) {
     terminals,
     sessionPrompts,
     createdSessions,
+    liveSessions,
     workspaceSessionIds,
     systemContexts,
     stored,
@@ -596,6 +608,26 @@ test('creates and reuses one ask session per host', async () => {
     assert.equal(fresh.json.created, true)
     assert.equal(fixture.createdSessions.length, 3)
     assert.deepEqual(fixture.workspaceSessionIds, ['summary-1', 'summary-2', 'summary-3'])
+  } finally {
+    await fixture.cleanup()
+  }
+})
+
+test('recreates an ask session whose stored conversation was deleted', async () => {
+  const fixture = await setup()
+  try {
+    const first = await fixture.call('POST', { op: 'ensureAsk', key: 'web' })
+    assert.equal(first.status, 200)
+    assert.equal(first.json.sessionId, 'summary-1')
+    assert.equal(first.json.created, true)
+
+    fixture.liveSessions.splice(fixture.liveSessions.indexOf('summary-1'), 1)
+    const recreated = await fixture.call('POST', { op: 'ensureAsk', key: 'web' })
+    assert.equal(recreated.status, 200)
+    assert.equal(recreated.json.sessionId, 'summary-2')
+    assert.equal(recreated.json.created, true)
+    assert.equal(fixture.createdSessions.length, 2)
+    assert.equal(fixture.workspaceSessionIds.includes('summary-2'), true)
   } finally {
     await fixture.cleanup()
   }

@@ -260,6 +260,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'ask.menu': '洞察',
       'ask.title': '主机洞察',
       'ask.loading': '正在打开洞察会话…',
+      'ask.newSession': '新建会话',
       'ask.unavailable': '当前无法内嵌 DSH 洞察会话',
       'ask.failed': '打开洞察会话失败：{message}',
       'ask.quoteLabel': 'SSH 终端',
@@ -520,6 +521,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       'ask.menu': 'Insights',
       'ask.title': 'Insights',
       'ask.loading': 'Opening Insights session…',
+      'ask.newSession': 'New session',
       'ask.unavailable': 'Embedded DSH Insights conversation is unavailable',
       'ask.failed': 'Could not open Insights session: {message}',
       'ask.quoteLabel': 'SSH terminal',
@@ -588,9 +590,14 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
     }
 
     function isUnknownSessionError(error) {
+      if (!error) return false
       const code = error && typeof error === 'object' ? (error.code ?? error.name ?? '') : ''
-      const message = error instanceof Error ? error.message : String(error ?? '')
-      return /unknown\s+session/i.test(message) || /unknown[-_]?session/i.test(String(code))
+      const message = error instanceof Error ? error.message : String(error)
+      const text = `${String(code)} ${message}`
+      return /unknown\s+session/i.test(message)
+        || /unknown[-_]?session/i.test(String(code))
+        || /session[\/_-]?not[-_]?found/i.test(text)
+        || /session\b[^.]{0,80}\b(not found|does not exist|deleted|missing)/i.test(message)
     }
 
     function insertQuoteIntoSession({ sessionsService, conversationService, sessionId, quote }) {
@@ -2961,6 +2968,38 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       }, [sessionId, sessionsService, hostKey, onSessionUnavailable, t])
 
       useEffect(() => {
+        if (!sessionId || !sessionsService || !sessionsService.list) return undefined
+        const store = sessionsService.list
+        if (typeof store.subscribe !== 'function' || typeof store.getSnapshot !== 'function') return undefined
+        let disposed = false
+        let sawPresent = false
+        let reported = false
+        const check = () => {
+          if (disposed || reported) return
+          let snapshot
+          try { snapshot = store.getSnapshot() } catch { return }
+          if (!snapshot || (snapshot.phase !== undefined && snapshot.phase !== 'ready')) return
+          if (!Array.isArray(snapshot.ids)) return
+          if (snapshot.ids.includes(sessionId)) {
+            sawPresent = true
+            return
+          }
+          if (!sawPresent) return
+          reported = true
+          if (typeof onSessionUnavailable === 'function') {
+            try { void onSessionUnavailable(hostKey, sessionId) } catch { /* Best effort. */ }
+          }
+        }
+        check()
+        let unsubscribe
+        try { unsubscribe = store.subscribe(check) } catch { unsubscribe = undefined }
+        return () => {
+          disposed = true
+          if (typeof unsubscribe === 'function') unsubscribe()
+        }
+      }, [sessionId, sessionsService, hostKey, onSessionUnavailable])
+
+      useEffect(() => {
         if (!conversationReference || !pendingQuote || pendingQuote.hostKey !== hostKey) return undefined
         if (quoteAppliedRef.current === pendingQuote.key) return undefined
         let cancelled = false
@@ -2987,7 +3026,15 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
             quoteAppliedRef.current = pendingQuote.key
             if (typeof onQuoteApplied === 'function') onQuoteApplied(pendingQuote.key)
           } catch (caught) {
-            if (!cancelled && !isUnknownSessionError(caught)) setError(errorMessage(caught))
+            if (cancelled) return
+            if (isUnknownSessionError(caught)) {
+              setConversationReference(null)
+              if (typeof onSessionUnavailable === 'function') {
+                try { void onSessionUnavailable(hostKey, sessionId) } catch { /* Best effort. */ }
+              }
+              return
+            }
+            setError(errorMessage(caught))
           }
         }
         void apply()
@@ -3076,6 +3123,7 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
       const confirmResolve = useRef(null)
       const transcriptRef = useRef(null)
       const askConnectionTargetRef = useRef('')
+      const askRecoveryRef = useRef(new Set())
 
       const themeHook = typeof useTheme === 'function' ? useTheme : null
       const theme = themeHook ? themeHook((value) => value) : undefined
@@ -3399,7 +3447,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
         activateHostInsights(selectedHostKey)
       }, [snapshot.status, selectedHostKey, selectedTab, askHostKey, activateHostInsights])
 
-      const recoverAskSession = useCallback(async (hostKey) => {
+      const recoverAskSession = useCallback(async (hostKey, failedSessionId) => {
+        if (!hostKey) return ''
+        if (failedSessionId) {
+          const attemptKey = `${hostKey}:${failedSessionId}`
+          if (askRecoveryRef.current.has(attemptKey)) return ''
+          askRecoveryRef.current.add(attemptKey)
+        }
         try {
           return await ensureAskSession(hostKey, true)
         } catch {
@@ -3895,6 +3949,12 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
           ensureAskSession(selectedHost.key).catch(() => {})
         }
       }
+      const startNewAskSession = (hostKey) => {
+        if (!hostKey || askBusyKey === hostKey) return
+        setAskPendingQuote(null)
+        setAskError(null)
+        void ensureAskSession(hostKey, true).catch(() => {})
+      }
       const openConnectionMenu = (event, connection) => {
         event.preventDefault()
         setHostMenu(null)
@@ -4030,6 +4090,13 @@ import xtermCss from '@xterm/xterm/css/xterm.css'
               key: choice.id,
               value: choice.id,
             }, choice.label)))),
+          h('button', {
+            type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
+            disabled: askBusy,
+            title: t('ask.newSession'),
+            'aria-label': t('ask.newSession'),
+            onClick: () => startNewAskSession(selectedHost.key),
+          }, t('ask.newSession')),
           askSessionId && h('button', {
             type: 'button', className: 'dshssh-btn dshssh-btn-sm dshssh-btn-ghost',
             onClick: () => source.openSession(askSessionId),
